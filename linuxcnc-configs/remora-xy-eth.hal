@@ -1,14 +1,15 @@
 
 # Remora ETH HAL — 2-joint (XY) configuration
 # For use with the remora_rp2350_eth firmware build (W5500 / UDP).
-# The RP2350 must be at 10.10.10.10:27181 (configured in configuration.h).
+# The RP2350 must be at 10.10.10.10:27181 (configured in configuration.h;
+# a different address: loadrt remora-eth-3.0 board_ip=a.b.c.d).
 #
 # Install the HAL component once on the Pi:
 #   sudo halcompile --install remora-eth-3.0.c
 #
 # NOTE: if pin names below cause a HAL error at startup, run:
 #   halcmd show pin remora
-# after a bare 'loadrt remora-eth' to see the actual pin names the
+# after a bare 'loadrt remora-eth-3.0' to see the actual pin names the
 # installed version of the component exposes.
 
 # ---- Load realtime components ----
@@ -16,7 +17,7 @@
     loadrt [KINS]KINEMATICS
     loadrt [EMCMOT]EMCMOT base_period_nsec=[EMCMOT]BASE_PERIOD servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS
 
-    loadrt remora-eth
+    loadrt remora-eth-3.0     # module name = source file name (remora-eth-3.0.c)
 
 # ---- E-stop and comms status ----
 # remora.enable must be driven HIGH for the component to send UDP packets.
@@ -30,6 +31,9 @@
     net remora-reset    <= iocontrol.0.user-request-enable => remora.reset
 
     net remora-status   <= remora.status            => iocontrol.0.emc-enable-in
+    # Outputs leave the board safe state (PWM safe duty, outputs off, stepgens
+    # disabled) only while the machine is on.  Required with protocol v2.
+    net machine-enabled 	<= motion.motion-enabled 	=> remora.board-enable
 
 # ---- Add remora and motion functions to servo thread ----
 

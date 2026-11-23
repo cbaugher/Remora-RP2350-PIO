@@ -48,6 +48,7 @@
 #include "spi-dw.c"
 
 #include "remora.h"
+#include "remora_io.h"
 
 #define MODNAME "remora-spi"
 #define PREFIX "remora"
@@ -88,59 +89,14 @@ typedef struct {
 	float 			scale_recip[JOINTS];		// reciprocal value used for scaling
 	float			prev_cmd[JOINTS];
 	float			cmd_d[JOINTS];					// command derivative
-	hal_float_t 	*setPoint[VARIABLES];
-	hal_float_t 	*processVariable[VARIABLES];
-	hal_bit_t   	*outputs[DIGITAL_OUTPUTS];
-	hal_bit_t   	*inputs[DIGITAL_INPUTS*2];
+	remora_io_t		io;						// SP/PV/IO/encoders/status (remora_io.h)
+	hal_s32_t		*bad_packets;			// consecutive bad board packets
 } data_t;
 
 static data_t *data;
 
-#pragma pack(push, 1)
-
-typedef union
-{
-  // this allow structured access to the outgoing SPI data without having to move it
-  // this is the same structure as the PRU rxData structure
-  struct
-  {
-    uint8_t txBuffer[SPIBUFSIZE];
-  };
-  struct
-  {
-	int32_t header;
-    int32_t jointFreqCmd[JOINTS];
-    float 	setPoint[VARIABLES];
-	uint8_t jointEnable;
-	uint16_t outputs;
-    uint8_t spare0;
-  };
-} txData_t;
-
-static txData_t txData;
-
-
-typedef union
-{
-  // this allow structured access to the incoming SPI data without having to move it
-  // this is the same structure as the PRU txData structure
-  struct
-  {
-    uint8_t rxBuffer[SPIBUFSIZE];
-  };
-  struct
-  {
-    int32_t header;
-    int32_t jointFeedback[JOINTS];
-    float 	processVariable[VARIABLES];
-    uint16_t inputs;
-  };
-} rxData_t;
-
-#pragma pack(pop)
-static rxData_t rxData;
-
-
+static hostPacket_t  txData;				// host -> board
+static boardPacket_t rxData;				// board -> host
 
 /* other globals */
 static int 			comp_id;				// component ID
@@ -183,7 +139,11 @@ RTAPI_MP_INT(CS_num, "CS number");
 int32_t SPI_freq = -1;
 RTAPI_MP_INT(SPI_freq, "SPI frequency");
 
+int max_bad_packets = 3;
+RTAPI_MP_INT(max_bad_packets, "consecutive bad packets before SPI-status drops (default 3)");
+
 static int reset_gpio_pin = 25;				// RPI GPIO pin number used to force watchdog reset of the PRU 
+static int bad_count = 0;					// consecutive bad board packets
 
 
 
@@ -196,9 +156,9 @@ static int rt_bcm2835_init(void);
 static int rt_rp1lib_init(void);
 
 static void update_freq(void *arg, long period);
-static void spi_write();
-static void spi_read();
-static void spi_transfer();
+static void spi_write(void *arg, long period);
+static void spi_read(void *arg, long period);
+static void spi_transfer(void);
 static CONTROL parse_ctrl_type(const char *ctrl);
 
 /***********************************************************************
@@ -275,7 +235,7 @@ int rtapi_app_main(void)
 	rp1 = false;
 	
 	// initialise the gpio and spi peripherals
-	if(!rt_peripheral_init())
+	if(rt_peripheral_init() != 1)
 	{
 	  rtapi_print_msg(RTAPI_MSG_ERR,"rt_peripheral_init failed.\n");
       return -1;
@@ -389,41 +349,16 @@ This is throwing errors from axis.py for some reason...
 		data->maxaccel[n] = 1.0;
 	}
 
-	for (n = 0; n < VARIABLES; n++) {
-	// export pins
+	retval = remora_io_export(&data->io, comp_id, prefix);
+	if (retval != 0) goto error;
 
-		retval = hal_pin_float_newf(HAL_IN, &(data->setPoint[n]),
-		        comp_id, "%s.SP.%01d", prefix, n);
-		if (retval < 0) goto error;
-		*(data->setPoint[n]) = 0.0;
-
-		retval = hal_pin_float_newf(HAL_OUT, &(data->processVariable[n]),
-		        comp_id, "%s.PV.%01d", prefix, n);
-		if (retval < 0) goto error;
-		*(data->processVariable[n]) = 0.0;
-	}
-
-	for (n = 0; n < DIGITAL_OUTPUTS; n++) {
-		retval = hal_pin_bit_newf(HAL_IN, &(data->outputs[n]),
-				comp_id, "%s.output.%02d", prefix, n);
-		if (retval != 0) goto error;
-		*(data->outputs[n])=0;
-	}
-
-	for (n = 0; n < DIGITAL_INPUTS; n++) {
-		retval = hal_pin_bit_newf(HAL_OUT, &(data->inputs[n]),
-				comp_id, "%s.input.%02d", prefix, n);
-		if (retval != 0) goto error;
-		*(data->inputs[n])=0;
-			
-		retval = hal_pin_bit_newf(HAL_OUT, &(data->inputs[n+DIGITAL_INPUTS]),
-				comp_id, "%s.input.%02d.not", prefix, n);
-		if (retval != 0) goto error;
-		*(data->inputs[n+DIGITAL_INPUTS])=1;   
-	}
+	retval = hal_pin_s32_newf(HAL_OUT, &(data->bad_packets),
+			comp_id, "%s.bad-packets", prefix);
+	if (retval != 0) goto error;
+	*(data->bad_packets) = 0;
 
 	error:
-	if (retval < 0) {
+	if (retval != 0) {
 		rtapi_print_msg(RTAPI_MSG_ERR,
 		        "%s: ERROR: pin export failed with err=%i\n",
 		        modname, retval);
@@ -443,8 +378,7 @@ This is throwing errors from axis.py for some reason...
 	}
 
 	rtapi_snprintf(name, sizeof(name), "%s.write", prefix);
-	/* no FP operations */
-	retval = hal_export_funct(name, spi_write, 0, 0, 0, comp_id);
+	retval = hal_export_funct(name, spi_write, data, 1, 0, comp_id);	// uses FP (set points)
 	if (retval < 0) {
 		rtapi_print_msg(RTAPI_MSG_ERR,
 		        "%s: ERROR: write function export failed\n", modname);
@@ -486,8 +420,8 @@ int rt_peripheral_init(void)
     if ((fp = fopen("/proc/device-tree/soc/ranges" , "rb")))
     {
         unsigned char buf[16];
-		uint32_t base_address;
-        uint32_t peri_size;
+		uint32_t base_address = 0;
+        uint32_t peri_size = 0;
         if (fread(buf, 1, sizeof(buf), fp) >= 8)
         {
             base_address = (buf[4] << 24) |
@@ -536,7 +470,8 @@ int rt_peripheral_init(void)
 		else
 		{
 			rtapi_print_msg(RTAPI_MSG_ERR, "Error, RPi not detected\n");
-			return -1;
+			fclose(fp);
+			return 0;
 		}
 		
 		fclose(fp);
@@ -548,7 +483,7 @@ int rt_peripheral_init(void)
 		if (!rt_bcm2835_init())
 		{
 		  rtapi_print_msg(RTAPI_MSG_ERR,"rt_bcm2835_init failed. Are you running with root privlages??\n");
-		  return -1;
+		  return 0;
 		}
 
 		// Set the SPI0 pins to the Alt 0 function to enable SPI0 access, setup CS register
@@ -556,7 +491,7 @@ int rt_peripheral_init(void)
 		if (!bcm2835_spi_begin())
 		{
 		  rtapi_print_msg(RTAPI_MSG_ERR,"bcm2835_spi_begin failed. Are you running with root privlages??\n");
-		  return -1;
+		  return 0;
 		}
 
 		// Configure SPI0
@@ -581,7 +516,7 @@ int rt_peripheral_init(void)
 			{
 				// it's not a power of 2
 				rtapi_print_msg(RTAPI_MSG_ERR,"ERROR: PRU SPI clock divider incorrect\n");
-				return -1;
+				return 0;
 			}	
 		}
 		else
@@ -611,7 +546,7 @@ int rt_peripheral_init(void)
 		if (!rt_rp1lib_init())
 		{
 			rtapi_print_msg(RTAPI_MSG_ERR,"rt_rp1_init failed.\n");
-			return -1;
+			return 0;
 		}
 
 		if (SPI_num == -1) SPI_num = 0; // default to SPI0
@@ -621,14 +556,16 @@ int rt_peripheral_init(void)
 		if (!rp1spi_init(SPI_num, CS_num, SPI_MODE_0, SPI_freq))  // SPIx, CSx, mode, freq
 		{
 			rtapi_print_msg(RTAPI_MSG_ERR,"rp1spi_init failed.\n");
-			return -1;
+			return 0;
 		}
 	}
 	else
 	{
-		return -1;
+		rtapi_print_msg(RTAPI_MSG_ERR, "Error, could not read /proc/device-tree/soc/ranges\n");
+		return 0;
 	}
 
+	return 1;	// success
 }
 
 // This is the same as the standard bcm2835 library except for the use of
@@ -790,14 +727,14 @@ int rt_rp1lib_init(void)
 
     inst = rp1_create_instance(chip, phys_addr, NULL);
     if (!inst)
-        return -1;
+        return 0;
 
     inst->phys_addr = phys_addr;
 
     // map memory
     inst->mem_fd = rtapi_open_as_root("/dev/mem", O_RDWR | O_SYNC);
     if (inst->mem_fd < 0)
-        return errno;
+        return 0;
 
     inst->priv = mmap(
         NULL,
@@ -811,7 +748,7 @@ int rt_rp1lib_init(void)
     DEBUG_PRINT("Base address: %11lx, size: %lx, mapped at address: %p\n", inst->phys_addr, RP1_BAR1_LEN, inst->priv);
 
     if (inst->priv == MAP_FAILED)
-        return errno;
+        return 0;
 
     return 1;
 }
@@ -943,7 +880,7 @@ void update_freq(void *arg, long period)
 			}
 			else
 			{
-				deadband = 1 / data->pos_scale[i];
+				deadband = 1 / fabs(data->pos_scale[i]);
 			}	
 
 			// read the command and feedback
@@ -1013,8 +950,8 @@ void update_freq(void *arg, long period)
 			new_vel = vel_cmd;
 		}
 		
-		// test for disabled stepgen
-		if (*data->stepperEnable == 0) {
+		// test for disabled stepgen (this joint's enable, not joint 0's)
+		if (*(data->stepperEnable[i]) == 0) {
 			// set velocity to zero
 			new_vel = 0; 
 		}
@@ -1026,210 +963,151 @@ void update_freq(void *arg, long period)
 }
 
 
-void spi_read()
+// Fill the joint fields of the outgoing packet.
+static void fill_joints(void)
 {
 	int i;
-	double curr_pos;
-	
+	uint8_t enable = 0;
+
+	for (i = 0; i < JOINTS; i++)
+	{
+		txData.jointFreqCmd[i] = (int32_t)data->freq[i];
+		if (*(data->stepperEnable[i]))
+		{
+			enable |= (uint8_t)(1u << i);
+		}
+	}
+	txData.jointEnable = enable;
+}
+
+static void drive_reset_pin(void)
+{
+	if (*(data->PRUreset))
+	{
+		if (bcm == true)		bcm2835_gpio_set(reset_gpio_pin);
+		else if (rp1 == true)	gpio_set(reset_gpio_pin);
+	}
+	else
+	{
+		if (bcm == true)		bcm2835_gpio_clr(reset_gpio_pin);
+		else if (rp1 == true)	gpio_clear(reset_gpio_pin);
+	}
+}
+
+// One bad packet (noise) holds the previous feedback; SPI-status only drops
+// (and LinuxCNC e-stops) after max_bad_packets in a row.
+static void count_bad_packet(void)
+{
+	bad_count++;
+	*(data->bad_packets) = bad_count;
+	if (bad_count >= max_bad_packets)
+	{
+		if (*(data->SPIstatus))
+		{
+			rtapi_print_msg(RTAPI_MSG_ERR, "%s: %d bad packets in a row (last header 0x%08x), SPI-status off\n",
+			                modname, bad_count, (unsigned)rxData.header);
+		}
+		*(data->SPIstatus) = 0;
+	}
+}
+
+void spi_read(void *arg, long period)
+{
+	int i;
+	(void)arg;
+
 	// following error spike filter pramaters
 	int n = 2;
 	int M = 250;
 
-	// Data header
-	txData.header = PRU_READ;
-	
-	// update the PRUreset output
-	// TODO: fix this up to include RP1
-	
-	if (*(data->PRUreset))
-	{ 
-		if (bcm == true)
-		{
-			bcm2835_gpio_set(reset_gpio_pin);
-		}
-		else if (rp1 == true)
-		{
-			gpio_set(reset_gpio_pin);
-		}
-    }
-	else
-	{
-		if (bcm == true)
-		{
-			bcm2835_gpio_clr(reset_gpio_pin);
-		}
-		else if (rp1 == true)
-		{
-			gpio_clear(reset_gpio_pin);
-		}
-    }
-	
-	
-	if (*(data->SPIenable))
-	{
-		// Transfer every servo period so the RP2350 DMA sees a continuous stream of
-		// 64-byte packets rather than only on SPIreset rising edge.
-		{
-			static int pi_print_count = 0;
-			if (pi_print_count++ < 3) {
-				int _i;
-				rtapi_print("txBuf[0..63]:\n");
-				for (_i = 0; _i < 64; _i += 8) {
-					rtapi_print("  [%02d] %02x %02x %02x %02x %02x %02x %02x %02x\n",
-						_i,
-						txData.txBuffer[_i+0], txData.txBuffer[_i+1],
-						txData.txBuffer[_i+2], txData.txBuffer[_i+3],
-						txData.txBuffer[_i+4], txData.txBuffer[_i+5],
-						txData.txBuffer[_i+6], txData.txBuffer[_i+7]);
-				}
-			}
-		}
-		spi_transfer();
+	drive_reset_pin();
 
-		switch (rxData.header)		// only process valid SPI payloads. This rejects bad payloads
-		{
-				case PRU_DATA:
-					// we have received a GOOD payload from the PRU
-					*(data->SPIstatus) = 1;
-
-					for (i = 0; i < JOINTS; i++)
-					{
-						// the PRU DDS accumulator uses 32 bit counter, this code converts that counter into 64 bits */
-						old_count[i] = count[i];
-						count[i] = rxData.jointFeedback[i];
-						accum_diff = count[i] - old_count[i];
-						
-						// spike filter
-						if (abs(count[i] - old_count[i]) > M && filter_count[i] < n)
-						{
-							// recent big change: hold previous value
-							++filter_count[i];
-							count[i] = old_count[i];
-							rtapi_print("Spike filter active[%d][%d]: %d\n", i, filter_count[i], accum_diff);
-						}
-						else
-						{
-							// normal operation, or else the big change must be real after all
-							filter_count[i] = 0;
-						}
-
-						
-						*(data->count[i]) = count[i];
-						*(data->pos_fb[i]) = (float)(count[i]) / data->pos_scale[i];
-
-					}
-
-					// Feedback
-					for (i = 0; i < VARIABLES; i++)
-					{
-						*(data->processVariable[i]) = rxData.processVariable[i]; 
-					}
-
-					// Inputs
-					for (i = 0; i < DIGITAL_INPUTS; i++)
-					{
-						if ((rxData.inputs & (1 << i)) != 0)
-						{
-							*(data->inputs[i]) = 1; 		// input is high
-							*(data->inputs[i+DIGITAL_INPUTS]) = 0;  // inverted
-						}
-						else
-						{
-							*(data->inputs[i]) = 0;			// input is low
-							*(data->inputs[i+DIGITAL_INPUTS]) = 1;  // inverted
-						}
-					}
-					break;
-					
-				case PRU_ESTOP:
-					// we have an eStop notification from the PRU
-					*(data->SPIstatus) = 0;
-					 rtapi_print_msg(RTAPI_MSG_ERR, "An E-stop is active");
-
-				default:
-					// we have received a BAD payload from the PRU
-					*(data->SPIstatus) = 0;
-
-					rtapi_print("Bad SPI payload = %x\n", rxData.header);
-					//for (i = 0; i < SPIBUFSIZE; i++) {
-					//	rtapi_print("%d\n",rxData.rxBuffer[i]);
-					//}
-					break;
-			}
-	}
-	else
+	if (!*(data->SPIenable))
 	{
 		*(data->SPIstatus) = 0;
+		data->SPIresetOld = *(data->SPIreset);
+		return;
 	}
+
+	// A READ packet carries the current commands too; the board only uses it
+	// to answer (and to feed its comms watchdog).
+	fill_joints();
+	remora_io_build(&data->io, &txData, PRU_READ);
+	spi_transfer();
+
+	// SPI is full duplex: this reply was prepared by the board before it saw
+	// this request, so its seq echo is from an earlier packet — not checked.
+	if (!remora_io_check(&data->io, &rxData, PRU_DATA, 0, 0))
+	{
+		count_bad_packet();
+		data->SPIresetOld = *(data->SPIreset);
+		return;
+	}
+
+	// we have received a GOOD payload from the PRU
+	bad_count = 0;
+	*(data->bad_packets) = 0;
+	*(data->SPIstatus) = 1;
+
+	for (i = 0; i < JOINTS; i++)
+	{
+		// the PRU DDS accumulator uses 32 bit counter, this code converts that counter into 64 bits */
+		old_count[i] = count[i];
+		count[i] = rxData.jointFeedback[i];
+		accum_diff = count[i] - old_count[i];
+
+		// spike filter
+		if (abs(count[i] - old_count[i]) > M && filter_count[i] < n)
+		{
+			// recent big change: hold previous value
+			++filter_count[i];
+			count[i] = old_count[i];
+			rtapi_print("Spike filter active[%d][%d]: %d\n", i, filter_count[i], accum_diff);
+		}
+		else
+		{
+			// normal operation, or else the big change must be real after all
+			filter_count[i] = 0;
+		}
+
+		*(data->count[i]) = count[i];
+		// double: a float only holds counts exactly up to 2^24
+		*(data->pos_fb[i]) = (double)count[i] / data->pos_scale[i];
+	}
+
+	remora_io_apply(&data->io, &rxData, period);
 
 	data->SPIresetOld = *(data->SPIreset);
 }
 
 
-void spi_write()
+void spi_write(void *arg, long period)
 {
-	int i;
+	(void)arg;
+	(void)period;
 
-	// Data header
-	txData.header = PRU_WRITE;
-
-	// Joint frequency commands
-	for (i = 0; i < JOINTS; i++)
-	{
-		txData.jointFreqCmd[i] = data->freq[i];
-	}
-
-	for (i = 0; i < JOINTS; i++)
-	{
-		if (*(data->stepperEnable[i]) == 1)
-		{
-			txData.jointEnable |= (1 << i);		
-		}
-		else
-		{
-			txData.jointEnable &= ~(1 << i);	
-		}
-	}
-
-	// Set points
-	for (i = 0; i < VARIABLES; i++)
-	{
-		txData.setPoint[i] = *(data->setPoint[i]);
-	}
-
-	// Outputs
-	for (i = 0; i < DIGITAL_OUTPUTS; i++)
-	{
-		if (*(data->outputs[i]) == 1)
-		{
-			txData.outputs |= (1 << i);		// output is high
-		}
-		else
-		{
-			txData.outputs &= ~(1 << i);	// output is low
-		}
-	}
+	fill_joints();
+	remora_io_build(&data->io, &txData, PRU_WRITE);
 
 	if( *(data->SPIstatus) )
 	{
-		// Transfer to and from the PRU
+		// Transfer to and from the PRU.  The simultaneous reply is not used.
 		spi_transfer();
 	}
-
 }
 
 
-void spi_transfer()
+void spi_transfer(void)
 {
 	// send and receive data to and from the Remora PRU concurrently
 
 	if (bcm == true)
 	{
-		bcm2835_spi_transfernb(txData.txBuffer, rxData.rxBuffer, SPIBUFSIZE);
+		bcm2835_spi_transfernb((char *)txData.buffer, (char *)rxData.buffer, SPIBUFSIZE);
 	}
 	else if (rp1 == true)
 	{
-		rp1spi_transfer(0, txData.txBuffer, rxData.rxBuffer, SPIBUFSIZE);
+		rp1spi_transfer((uint8_t)SPI_num, txData.buffer, rxData.buffer, SPIBUFSIZE);
 	}
 }
 

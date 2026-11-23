@@ -15,6 +15,9 @@ loadrt not names=stepen_not
 	net user-enable-out 	<= iocontrol.0.user-enable-out		=> remora.SPI-enable
 	net user-request-enable <= iocontrol.0.user-request-enable	=> remora.SPI-reset
 	net remora-status 	<= remora.SPI-status 			=> iocontrol.0.emc-enable-in
+	# Outputs leave the board safe state (PWM safe duty, outputs off, stepgens
+	# disabled) only while the machine is on.  Required with protocol v2.
+	net machine-enabled 	<= motion.motion-enabled 	=> remora.board-enable
 	
 
 # add the remora and motion functions to threads

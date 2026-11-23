@@ -34,7 +34,8 @@
 #include <netinet/in.h>
 
 
-#include "remora-eth-3.0.h"
+#include "remora-eth.h"
+#include "remora_io.h"
 
 #define MODNAME "remora-eth-3.0"
 #define PREFIX "remora"
@@ -74,60 +75,16 @@ typedef struct {
 	float 			scale_recip[JOINTS];		// reciprocal value used for scaling
 	float			prev_cmd[JOINTS];
 	float			cmd_d[JOINTS];				// command derivative
-	hal_float_t 	*setPoint[VARIABLES];
-	hal_float_t 	*processVariable[VARIABLES];
-	hal_bit_t   	*outputs[DIGITAL_OUTPUTS];
-	hal_bit_t   	*inputs[DIGITAL_INPUTS*2];
-	hal_bit_t   	*NVMPGinputs[NVMPG_INPUTS];
+	remora_io_t		io;						// SP/PV/IO/encoders/status (remora_io.h)
+	hal_s32_t		*bad_packets;			// consecutive bad board packets
 } data_t;
 
 static data_t *data;
 
 
-#pragma pack(push, 1)
+static hostPacket_t  txData;				// host -> board
 
-typedef union
-{
-  // this allow structured access to the outgoing data without having to move it
-  // this is the same structure as the Remora rxData structure
-  struct
-  {
-    uint8_t txBuffer[BUFFER_SIZE];
-  };
-  struct
-  {
-	int32_t header;
-    int32_t jointFreqCmd[JOINTS];
-    float 	setPoint[VARIABLES];
-	uint8_t jointEnable;
-	uint32_t outputs;
-    uint8_t spare0;
-  };
-} txData_t;
-
-
-typedef union
-{
-  // this allow structured access to the incoming data without having to move it
-  // this is the same structure as the Remora txData structure
-  struct
-  {
-    uint8_t rxBuffer[BUFFER_SIZE];
-  };
-  struct
-  {
-    int32_t header;
-    int32_t jointFeedback[JOINTS];
-    float 	processVariable[VARIABLES];
-    uint32_t inputs;
-	uint16_t NVMPGinputs;
-  };
-} rxData_t;
-
-#pragma pack(pop)
-
-static txData_t txData;
-static rxData_t rxData;
+static boardPacket_t rxData;				// board -> host
 
 
 /* other globals */
@@ -155,15 +112,26 @@ RTAPI_MP_INT(PRU_base_freq, "PRU base thread frequency");
 
 #define DST_PORT 27181
 #define SRC_PORT 27181
-#define SEND_TIMEOUT_US 10
-#define RECV_TIMEOUT_US 10
 #define READ_PCK_DELAY_NS 10000
 
+// Reply timeout per request.  Two requests (read, write) per servo period,
+// so keep 2 x reply_timeout_us well under the servo period.  The previous
+// code could busy-wait 200 ms in the realtime thread.
+int reply_timeout_us = 300;
+RTAPI_MP_INT(reply_timeout_us, "max wait for a board reply per request, us (default 300)");
+
+int max_bad_packets = 3;
+RTAPI_MP_INT(max_bad_packets, "consecutive bad/missing replies before status drops (default 3)");
+
+char *board_ip = "10.10.10.10";
+RTAPI_MP_STRING(board_ip, "board IP address (default 10.10.10.10)");
+
+static int bad_count = 0;
+
 static int udpSocket;
-static int errCount;
 struct sockaddr_in dstAddr, srcAddr;
 struct hostent *server;
-static const char *dstAddress = "10.10.10.10";
+
 
 /***********************************************************************
 *                  LOCAL FUNCTION DECLARATIONS                         *
@@ -172,9 +140,9 @@ static const char *dstAddress = "10.10.10.10";
 static int UDP_init(void);
 
 static void update_freq(void *arg, long period);
-static void pru_write();
-static void pru_read();
-static void pru_transfer(int txSize, int rxSize);
+static void pru_write(void *arg, long period);
+static void pru_read(void *arg, long period);
+static int pru_transfer(uint32_t expectHeader);
 static CONTROL parse_ctrl_type(const char *ctrl);
 
 
@@ -333,49 +301,16 @@ This is throwing errors from axis.py for some reason...
 		data->maxaccel[n] = 1.0;
 	}
 
-	for (n = 0; n < VARIABLES; n++) {
-	// export pins
+	retval = remora_io_export(&data->io, comp_id, prefix);
+	if (retval != 0) goto error;
 
-		retval = hal_pin_float_newf(HAL_IN, &(data->setPoint[n]),
-		        comp_id, "%s.SP.%01d", prefix, n);
-		if (retval < 0) goto error;
-		*(data->setPoint[n]) = 0.0;
-
-		retval = hal_pin_float_newf(HAL_OUT, &(data->processVariable[n]),
-		        comp_id, "%s.PV.%01d", prefix, n);
-		if (retval < 0) goto error;
-		*(data->processVariable[n]) = 0.0;
-	}
-
-	for (n = 0; n < DIGITAL_OUTPUTS; n++) {
-		retval = hal_pin_bit_newf(HAL_IN, &(data->outputs[n]),
-				comp_id, "%s.output.%02d", prefix, n);
-		if (retval != 0) goto error;
-		*(data->outputs[n])=0;
-	}
-
-	for (n = 0; n < DIGITAL_INPUTS; n++) {
-		retval = hal_pin_bit_newf(HAL_OUT, &(data->inputs[n]),
-				comp_id, "%s.input.%02d", prefix, n);
-		if (retval != 0) goto error;
-		*(data->inputs[n])=0;
-
-		retval = hal_pin_bit_newf(HAL_OUT, &(data->inputs[n+DIGITAL_INPUTS]),
-				comp_id, "%s.input.%02d.not", prefix, n);
-		if (retval != 0) goto error;
-		*(data->inputs[n+DIGITAL_INPUTS])=1;
-
-	}
-	
-	for (n = 0; n < NVMPG_INPUTS; n++) {
-		retval = hal_pin_bit_newf(HAL_OUT, &(data->NVMPGinputs[n]),
-				comp_id, "%s.NVMPGinput.%01d", prefix, n);
-		if (retval != 0) goto error;
-		*(data->NVMPGinputs[n])=0;
-	}
+	retval = hal_pin_s32_newf(HAL_OUT, &(data->bad_packets),
+			comp_id, "%s.bad-packets", prefix);
+	if (retval != 0) goto error;
+	*(data->bad_packets) = 0;
 
 	error:
-	if (retval < 0) {
+	if (retval != 0) {
 		rtapi_print_msg(RTAPI_MSG_ERR,
 		        "%s: ERROR: pin export failed with err=%i\n",
 		        modname, retval);
@@ -395,8 +330,7 @@ This is throwing errors from axis.py for some reason...
 	}
 
 	rtapi_snprintf(name, sizeof(name), "%s.write", prefix);
-	/* no FP operations */
-	retval = hal_export_funct(name, pru_write, 0, 0, 0, comp_id);
+	retval = hal_export_funct(name, pru_write, data, 1, 0, comp_id);	// uses FP (set points)
 	if (retval < 0) {
 		rtapi_print_msg(RTAPI_MSG_ERR,
 		        "%s: ERROR: write function export failed\n", modname);
@@ -446,7 +380,7 @@ int UDP_init(void)
 
 	bzero((char*) &dstAddr, sizeof(dstAddr));
 	dstAddr.sin_family = AF_INET;
-	dstAddr.sin_addr.s_addr = inet_addr(dstAddress);
+	dstAddr.sin_addr.s_addr = inet_addr(board_ip);
 	dstAddr.sin_port = htons(DST_PORT);
 
 	bzero((char*) &srcAddr, sizeof(srcAddr));
@@ -468,26 +402,6 @@ int UDP_init(void)
 	{
 		rtapi_print("ERROR: can't connect: %s\n", strerror(errno));
 		return -errno;
-	}
-
-	struct timeval timeout;
-	timeout.tv_sec = 0;
-	timeout.tv_usec = RECV_TIMEOUT_US;
-
-	ret = setsockopt(udpSocket, SOL_SOCKET, SO_RCVTIMEO, (char*) &timeout, sizeof(timeout));
-	if (ret < 0) {
-	rtapi_print("ERROR: can't set receive timeout socket option: %s\n",
-		strerror(errno));
-	return -errno;
-	}
-
-	timeout.tv_usec = SEND_TIMEOUT_US;
-	ret = setsockopt(udpSocket, SOL_SOCKET, SO_SNDTIMEO, (char*) &timeout,
-	  sizeof(timeout));
-	if (ret < 0) {
-	rtapi_print("ERROR: can't set send timeout socket option: %s\n",
-		strerror(errno));
-	return -errno;
 	}
 
 	return 0;
@@ -688,7 +602,7 @@ void update_freq(void *arg, long period)
 		}
 		
 		// test for disabled stepgen
-		if (*data->stepperEnable == 0) {
+		if (*(data->stepperEnable[i]) == 0) {	// this joint's enable, not joint 0's
 			// set velocity to zero
 			new_vel = 0; 
 		}
@@ -700,234 +614,161 @@ void update_freq(void *arg, long period)
 }
 
 
-void pru_read()
+// Fill the joint fields of the outgoing packet.
+static void fill_joints(void)
 {
-	int i, ret;
-	double curr_pos;
-	
+	int i;
+	uint8_t enable = 0;
+
+	for (i = 0; i < JOINTS; i++)
+	{
+		txData.jointFreqCmd[i] = (int32_t)data->freq[i];
+		if (*(data->stepperEnable[i]))
+		{
+			enable |= (uint8_t)(1u << i);
+		}
+	}
+	txData.jointEnable = enable;
+}
+
+static void count_bad_packet(void)
+{
+	bad_count++;
+	*(data->bad_packets) = bad_count;
+	if (bad_count >= max_bad_packets)
+	{
+		if (*(data->status))
+		{
+			rtapi_print_msg(RTAPI_MSG_ERR, "%s: %d bad or missing replies in a row, status off\n",
+			                modname, bad_count);
+		}
+		*(data->status) = 0;
+	}
+}
+
+void pru_read(void *arg, long period)
+{
+	int i;
+	(void)arg;
+
 	// following error spike filter parameters
 	int n = 2;
 	int M = 250;
 
-	// Data header
-	txData.header = PRU_READ;
-	
-	if (*(data->enable))
-	{
-		if( (*(data->reset) && !(data->resetOld)) || *(data->status) )
-		{
-			// reset rising edge detected, try transfer and reset OR PRU running
-			
-			// Transfer to and from the PRU
-			pru_transfer(sizeof(txData.header), BUFFER_SIZE);
-			
-			switch (rxData.header)		// only process valid SPI payloads. This rejects bad payloads
-			{
-				case PRU_DATA:
-					// we have received a GOOD payload from the PRU
-					*(data->status) = 1;
-
-					for (i = 0; i < JOINTS; i++)
-					{
-						old_count[i] = count[i];
-						count[i] = rxData.jointFeedback[i];
-						accum_diff = count[i] - old_count[i];
-						
-						// spike filter
-						if (abs(count[i] - old_count[i]) > M && filter_count[i] < n)
-						{
-							// recent big change: hold previous value
-							++filter_count[i];
-							count[i] = old_count[i];
-							rtapi_print("Spike filter active[%d][%d]: %d\n", i, filter_count[i], accum_diff);
-						}
-						else
-						{
-							// normal operation, or the big change must be real after all
-							filter_count[i] = 0;
-						}
-						
-						*(data->count[i]) = count[i];
-						*(data->pos_fb[i]) = (float)(count[i]) / data->pos_scale[i];
-					}
-
-					// Feedback
-					for (i = 0; i < VARIABLES; i++)
-					{
-						*(data->processVariable[i]) = rxData.processVariable[i]; 
-					}
-
-					// Inputs
-					for (i = 0; i < DIGITAL_INPUTS; i++)
-					{
-						if ((rxData.inputs & (1 << i)) != 0)
-						{
-							*(data->inputs[i]) = 1; 		// input is high
-							*(data->inputs[i+DIGITAL_INPUTS]) = 0; 		// inverted
-						}
-						else
-						{
-							*(data->inputs[i]) = 0;			// input is low
-							*(data->inputs[i+DIGITAL_INPUTS]) = 1; 		// inverted
-						}
-					}
-					
-					// NVMPG Inputs
-					for (i = 0; i < NVMPG_INPUTS; i++)
-					{
-						if ((rxData.NVMPGinputs & (1 << i)) != 0)
-						{
-							*(data->NVMPGinputs[i]) = 1; 		// input is high
-						}
-						else
-						{
-							*(data->NVMPGinputs[i]) = 0;			// input is low
-						}
-					}
-					
-					break;
-				
-				case PRU_ACKNOWLEDGE:
-					// we've dropped a packet somewhere but comms are still up
-					break;
-					
-				case PRU_ERR:
-					// we've dropped a packet somewhere but comms are still up
-					break;
-				
-				case PRU_ESTOP:
-					// we have an eStop notification from the PRU
-					*(data->status) = 0;
-					 rtapi_print_msg(RTAPI_MSG_ERR, "An E-stop is active");
-					break;
-
-				default:
-					// we have received a BAD payload from the PRU
-					*(data->status) = 0;
-					rtapi_print("Bad payload = %x\n", rxData.header);
-					break;
-			}
-		}
-	}
-	else
+	if (!*(data->enable))
 	{
 		*(data->status) = 0;
+		data->resetOld = *(data->reset);
+		return;
 	}
-	
+
+	if( (*(data->reset) && !(data->resetOld)) || *(data->status) )
+	{
+		// reset rising edge detected, try transfer and reset OR PRU running
+		fill_joints();
+		remora_io_build(&data->io, &txData, PRU_READ);
+
+		if (!pru_transfer(PRU_DATA))
+		{
+			count_bad_packet();
+			data->resetOld = *(data->reset);
+			return;
+		}
+
+		// we have received a GOOD payload from the PRU
+		bad_count = 0;
+		*(data->bad_packets) = 0;
+		*(data->status) = 1;
+
+		for (i = 0; i < JOINTS; i++)
+		{
+			old_count[i] = count[i];
+			count[i] = rxData.jointFeedback[i];
+			accum_diff = count[i] - old_count[i];
+
+			// spike filter
+			if (abs(count[i] - old_count[i]) > M && filter_count[i] < n)
+			{
+				// recent big change: hold previous value
+				++filter_count[i];
+				count[i] = old_count[i];
+				rtapi_print("Spike filter active[%d][%d]: %d\n", i, filter_count[i], accum_diff);
+			}
+			else
+			{
+				// normal operation, or the big change must be real after all
+				filter_count[i] = 0;
+			}
+
+			*(data->count[i]) = count[i];
+			// double: a float only holds counts exactly up to 2^24
+			*(data->pos_fb[i]) = (double)count[i] / data->pos_scale[i];
+		}
+
+		remora_io_apply(&data->io, &rxData, period);
+	}
+
 	data->resetOld = *(data->reset);
 }
 
 
-void pru_write()
+void pru_write(void *arg, long period)
 {
-	int i, ret;
+	(void)arg;
+	(void)period;
 
-	// Data header
-	txData.header = PRU_WRITE;
-
-	// Joint frequency commands
-	for (i = 0; i < JOINTS; i++)
-	{
-		txData.jointFreqCmd[i] = data->freq[i];
-	}
-
-	for (i = 0; i < JOINTS; i++)
-	{
-		if (*(data->stepperEnable[i]) == 1)
-		{
-			txData.jointEnable |= (1 << i);		
-		}
-		else
-		{
-			txData.jointEnable &= ~(1 << i);	
-		}
-	}
-
-	// Set points
-	for (i = 0; i < VARIABLES; i++)
-	{
-		txData.setPoint[i] = *(data->setPoint[i]);
-	}
-
-	// Outputs
-	for (i = 0; i < DIGITAL_OUTPUTS; i++)
-	{
-		if (*(data->outputs[i]) == 1)
-		{
-			txData.outputs |= (1 << i);		// output is high
-		}
-		else
-		{
-			txData.outputs &= ~(1 << i);	// output is low
-		}
-	}
+	fill_joints();
+	remora_io_build(&data->io, &txData, PRU_WRITE);
 
 	if( *(data->status) )
 	{
-		// Transfer to and from the PRU
-		pru_transfer(BUFFER_SIZE, sizeof(rxData.header));
-		
-		switch (rxData.header)
+		if (!pru_transfer(PRU_ACKNOWLEDGE))
 		{
-			case PRU_DATA:
-				// we've dropped a packet somewhere but comms are still up
-				break;
-			
-			case PRU_ACKNOWLEDGE:
-				// this is the response we expect
-				break;
-				
-			case PRU_ERR:
-				// there was a write error
-				rtapi_print("Data write error: %x\n",rxData.header);
-				break;
-			
-			case PRU_ESTOP:
-				// we have an eStop notification from the PRU
-				*(data->status) = 0;
-				 rtapi_print_msg(RTAPI_MSG_ERR, "An E-stop is active");
-				break;
-
-			default:
-				// we have received a BAD payload from the PRU
-				*(data->status) = 0;
-				rtapi_print("Bad payload = %x\n", rxData.header);
-				break;
-		}	
+			count_bad_packet();
+		}
 	}
 }
 
 
-void pru_transfer(int txSize, int rxSize)
+// Send txData and wait (bounded) for the reply to *this* request: right
+// header, valid CRC, and seq echo equal to the seq just sent.  Late replies
+// to earlier requests are drained first and skipped by the seq check.
+// Returns 1 on success (rxData holds the reply).
+int pru_transfer(uint32_t expectHeader)
 {
 	int ret;
 	long long t1, t2;
+	long long timeout_ns = (long long)reply_timeout_us * 1000;
+	uint8_t drain[PACKET_SIZE];
 
-	// Send datagram
-	ret = send(udpSocket, txData.txBuffer, txSize, 0);
+	// Drop anything still queued (a reply that arrived after its timeout).
+	while (recv(udpSocket, drain, sizeof(drain), MSG_DONTWAIT) > 0) { }
 
-	// Receive incoming datagram
-    t1 = rtapi_get_time();
-    do {
-        ret = recv(udpSocket, rxData.rxBuffer, rxSize, 0);
-        if(ret < 0) rtapi_delay(READ_PCK_DELAY_NS);
-        t2 = rtapi_get_time();
-    } while ((ret < 0) && ((t2 - t1) < 200*1000*1000));
+	ret = send(udpSocket, txData.buffer, PACKET_SIZE, 0);
+	if (ret != PACKET_SIZE)
+	{
+		return 0;
+	}
 
-	if (ret > 0)
-	{
-		errCount = 0;
-	}
-	else
-	{
-		errCount++;
-	}
-	
-	if (errCount > 2)
-	{
-		*(data->status) = 0;
-		rtapi_print("Ethernet ERROR: %s\n", strerror(errno));
-	}
+	t1 = rtapi_get_time();
+	do {
+		ret = recv(udpSocket, rxData.buffer, PACKET_SIZE, MSG_DONTWAIT);
+		if (ret == PACKET_SIZE)
+		{
+			if (remora_io_check(&data->io, &rxData, expectHeader, txData.seq, 1))
+			{
+				return 1;
+			}
+			// wrong header/CRC/seq: keep waiting for the right one
+		}
+		else
+		{
+			rtapi_delay(READ_PCK_DELAY_NS);
+		}
+		t2 = rtapi_get_time();
+	} while ((t2 - t1) < timeout_ns);
+
+	return 0;
 }
 
 

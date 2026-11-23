@@ -127,7 +127,7 @@ RTAPI_MP_INT(PRU_base_freq, "PRU base thread frequency");
 
 // for BCM based SPI (Raspberry Pi 5)
 int SPI_clk_div = -1;
-RTAPI_MP_INT(SPI_clk_div, "SPI clock divider");
+RTAPI_MP_INT(SPI_clk_div, "SPI clock divider, Pi 3/4 (even, 2-65534; default 42 = ~11.9 MHz at a 500 MHz core clock)");
 
 // for RP1 based SPI (Raspberry Pi 5)
 int SPI_num = -1;
@@ -137,7 +137,7 @@ int CS_num = -1;
 RTAPI_MP_INT(CS_num, "CS number");
 
 int32_t SPI_freq = -1;
-RTAPI_MP_INT(SPI_freq, "SPI frequency");
+RTAPI_MP_INT(SPI_freq, "SPI frequency in Hz, Pi 5 (default 12500000)");
 
 int max_bad_packets = 3;
 RTAPI_MP_INT(max_bad_packets, "consecutive bad packets before SPI-status drops (default 3)");
@@ -503,27 +503,24 @@ int rt_peripheral_init(void)
 		//bcm2835_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_32);		// 12.5MHz on RPI3
 		//bcm2835_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_16);		// 25MHz on RPI3
 		
-		// check if the default SPI clock divider has been overriden at the command line
-		if (SPI_clk_div != -1)
+		// SPI clock = core clock / divider.  The RP2350 PIO SPI slave (150 MHz
+		// system clock) is reliable to about 10-15 MHz, so the default is 42:
+		// ~11.9 MHz at the Pi 4's 500 MHz core clock.  The core clock can drop
+		// when idle; pin it with core_freq_min=500 in /boot/firmware/config.txt.
+		// The BCM2711 accepts any even divider (the old power-of-2 check only
+		// allowed 32 = 15.6 MHz or 64 = 7.8 MHz).  The old default, 16, gave
+		// 31 MHz — too fast for the PIO slave.
+		if (SPI_clk_div == -1)
 		{
-			// check that the setting is a power of 2
-			if ((SPI_clk_div & (SPI_clk_div - 1)) == 0)
-			{
-				bcm2835_spi_setClockDivider(SPI_clk_div);
-				rtapi_print_msg(RTAPI_MSG_INFO,"PRU: SPI clk divider overridden and set to %d\n", SPI_clk_div);			
-			}
-			else
-			{
-				// it's not a power of 2
-				rtapi_print_msg(RTAPI_MSG_ERR,"ERROR: PRU SPI clock divider incorrect\n");
-				return 0;
-			}	
+			SPI_clk_div = 42;
 		}
-		else
+		if (SPI_clk_div < 2 || SPI_clk_div > 65534 || (SPI_clk_div & 1))
 		{
-			bcm2835_spi_setClockDivider(BCM2835_SPI_CLOCK_DIVIDER_16);
-			rtapi_print_msg(RTAPI_MSG_INFO,"PRU: SPI default clk divider set to 16\n");
+			rtapi_print_msg(RTAPI_MSG_ERR,"ERROR: SPI_clk_div must be an even number 2-65534, got %d\n", SPI_clk_div);
+			return 0;
 		}
+		bcm2835_spi_setClockDivider((uint16_t)SPI_clk_div);
+		rtapi_print_msg(RTAPI_MSG_INFO,"PRU: SPI clk divider set to %d\n", SPI_clk_div);
 
 		bcm2835_spi_chipSelect(BCM2835_SPI_CS0);                      // The default
 		bcm2835_spi_setChipSelectPolarity(BCM2835_SPI_CS0, LOW);      // the default
@@ -551,7 +548,9 @@ int rt_peripheral_init(void)
 
 		if (SPI_num == -1) SPI_num = 0; // default to SPI0
 		if (CS_num == -1) CS_num = 0; // default to CS0
-		if (SPI_freq == -1) SPI_freq = 20000000; // default to 20MHz
+		// RP1 SPI: 200 MHz / even divider, rounded down in frequency.
+		// 12.5 MHz suits the RP2350 PIO SPI slave (~10-15 MHz limit).
+		if (SPI_freq == -1) SPI_freq = 12500000;
 		
 		if (!rp1spi_init(SPI_num, CS_num, SPI_MODE_0, SPI_freq))  // SPIx, CSx, mode, freq
 		{

@@ -16,6 +16,9 @@
 // state machine (spi_slave.pio, SPI Mode-0, MSB-first) that directly samples
 // GPIO pins, immune to PL022 bugs.
 //
+// SCK limit: about 10-15 MHz at the 150 MHz system clock (MISO is updated a
+// few PIO cycles after each SCK falling edge).  Run the Pi at ~12 MHz.
+//
 // PIO assignment: PIO0 (leaves PIO1/PIO2 free for up to 8 QEI decoders).
 // The SCK and CS pins are patched into the PIO program's 'wait gpio'
 // instructions at load time, so any pins can be used (board profile).

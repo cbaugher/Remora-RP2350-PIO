@@ -117,8 +117,9 @@ void RP2350_SPIComms::init() {
     sm_config_set_out_shift(&c, false, false, 32);
     sm_config_set_in_shift(&c, false, false, 32);
 
-    // Run at system clock (150 MHz).  The program needs a few PIO cycles per
-    // SCK half-period, so SCK up to roughly 25 MHz is fine.
+    // Run at system clock (150 MHz).  MISO changes ~3-4 PIO cycles after SCK
+    // falls (input synchroniser + instruction), which limits SCK to roughly
+    // 10-15 MHz; the LinuxCNC component defaults to ~12 MHz.
     sm_config_set_clkdiv(&c, 1.0f);
 
     // ---- GPIO setup ----
@@ -133,11 +134,24 @@ void RP2350_SPIComms::init() {
 
     gpio_init(gpioClk);
     gpio_set_dir(gpioClk, GPIO_IN);
-    gpio_pull_down(gpioClk);  // Mode 0: SCK idles LOW; pull-down prevents false edges
+    // No internal pull on SCK: the RasPiCNC boards have an external pull-up
+    // (RP23-SV-P R35, 47k), which an internal pull-down would fight
+    // (mid-rail when undriven).  CS is high whenever SCK is undriven, and the
+    // PIO waits on CS, so SCK's idle level does not matter.
+    gpio_disable_pulls(gpioClk);
 
     gpio_init(gpioCs);
     gpio_set_dir(gpioCs, GPIO_IN);
     gpio_pull_up(gpioCs);     // deasserted (high) when master absent
+
+    // Timing margin at ~12 MHz:
+    //  - bypass the 2-cycle input synchroniser on SCK and MOSI (saves ~13 ns
+    //    of MISO delay).  CS keeps it: CS edges are asynchronous to SCK and
+    //    gate the whole transaction.
+    //  - MISO: slow slew, 4 mA, to reduce ringing on the line to the Pi.
+    pio->input_sync_bypass |= (1u << gpioClk) | (1u << gpioMosi);
+    gpio_set_slew_rate(gpioMiso, GPIO_SLEW_RATE_SLOW);
+    gpio_set_drive_strength(gpioMiso, GPIO_DRIVE_STRENGTH_4MA);
 
     pio_sm_init(pio, pio_sm,
                 pio_prog_offset + spi_slave_mode0_offset_wait_cs,

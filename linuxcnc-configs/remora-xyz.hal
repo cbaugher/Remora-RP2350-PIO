@@ -6,7 +6,8 @@
 
 	#loadrt remora 
 
-	loadrt remora-spi SPI_clk_div=32 PRU_base_freq=80000
+	# ~12 MHz SPI: SPI_clk_div for Pi 3/4 (even, core clock / divider), SPI_freq for Pi 5
+	loadrt remora-spi SPI_clk_div=42 SPI_freq=12500000 PRU_base_freq=80000
 	#loadrt remora chip_type=LPC SPI_clk_div=64
 
 loadrt not names=stepen_not

@@ -12,12 +12,14 @@
 // GPIO interrupt dispatcher
 // All GPIO bank-0 interrupts share a single IRQ line (IO_IRQ_BANK0 = 13).
 // The pico-sdk demultiplexes to this callback with the triggering GPIO number.
-// We use the GPIO number directly as the Interrupt vector-table slot index —
-// all GP0–GP29 fit within PERIPH_COUNT_IRQn = 52.
+// Each GPIO has its own slot in the Interrupt table, GPIO_IRQ_SLOT(gpio),
+// separate from the peripheral IRQ slots (see hardware.h).
 // ---------------------------------------------------------------------------
+#include "hardware.h"
+
 static void gpio_irq_dispatcher(uint gpio, uint32_t events) {
     (void)events;
-    Interrupt::InvokeHandler(gpio);
+    Interrupt::InvokeHandler(GPIO_IRQ_SLOT(gpio));
 }
 
 // ---------------------------------------------------------------------------

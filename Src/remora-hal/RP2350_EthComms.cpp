@@ -6,6 +6,20 @@
 
 #ifdef ETH_CTRL
 #include "remora-core/drivers/W5500_Networking/W5500_Networking.h"
+#include "pico/unique_id.h"
+
+// Give each board its own MAC, derived from the RP2350's unique chip ID, so
+// several boards can share a network.  Locally administered, unicast.
+void network::platformMacAddress(uint8_t* mac) {
+    pico_unique_board_id_t id;
+    pico_get_unique_board_id(&id);
+    mac[0] = 0x02;
+    mac[1] = id.id[3];
+    mac[2] = id.id[4];
+    mac[3] = id.id[5];
+    mac[4] = id.id[6];
+    mac[5] = id.id[7];
+}
 #endif
 
 spi_inst_t* RP2350_EthComms::spiInstFromMosi(int mosi) {
@@ -30,9 +44,15 @@ RP2350_EthComms::RP2350_EthComms(volatile rxData_t* ptrRxData,
 void RP2350_EthComms::init() {
     spiInst = spiInstFromMosi(gpioMosi);
 
-    // 4 MHz — conservative for flying-wire / module connections.
-    // W5500 chip supports up to 80 MHz; increase once verified on a PCB.
-    spi_init(spiInst, 4 * 1000 * 1000);
+    // SPI clock to the W5500 comes from the board profile (W5500_SPI_HZ):
+    // 4 MHz for flying-wire dev setups, much faster on a PCB.  At 4 MHz a
+    // 128-byte request/response takes several hundred µs of SPI time, too slow
+    // for a 1 ms servo period.
+#ifndef W5500_SPI_HZ
+#define W5500_SPI_HZ (4 * 1000 * 1000)
+#endif
+    uint actualHz = spi_init(spiInst, W5500_SPI_HZ);
+    printf("RP2350_EthComms: W5500 SPI clock %u Hz\n", actualHz);
     spi_set_format(spiInst, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
     // Master mode is the default after spi_init()
 
@@ -73,15 +93,9 @@ void RP2350_EthComms::tasks() {
     network::EthernetTasks();
 #endif
 
-    if (newDataFlagged) {
-        newDataFlagged = false;
-        int32_t hdr = ptrRxData->header;
-        if (hdr == Config::pruRead || hdr == Config::pruWrite) {
-            dataCallback(true);
-        } else {
-            dataCallback(false);
-        }
-    }
+    // Packets are validated (header + CRC) in the UDP receive callback via
+    // CommsInterface::acceptRxPacket(), which also feeds the comms watchdog.
+    newDataFlagged = false;
 }
 
 // ---------------------------------------------------------------------------

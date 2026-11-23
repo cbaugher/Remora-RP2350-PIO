@@ -4,6 +4,7 @@
 #include "hardware/clocks.h"
 #include <memory>
 #include <cstdio>
+#include <string>
 
 // remora-core
 #include "remora-core/remora.h"
@@ -84,7 +85,10 @@ int main() {
     // callback; the GPIO number is used as the Interrupt vector-table slot index.
     gpio_set_irq_callback(gpio_irq_dispatcher);
     irq_set_enabled(IO_IRQ_BANK0, true);
-    irq_set_priority(IO_IRQ_BANK0, 128);   // lower priority than motion threads
+    // Core 0 GPIO interrupts are the QEI index captures: below the base thread
+    // (0x00) so step timing is not disturbed, above the servo thread (0x40)
+    // so the index count is captured promptly.
+    irq_set_priority(IO_IRQ_BANK0, 0x20);
 
     // Brief startup delay so USB CDC has time to enumerate before first printf
     sleep_ms(2000);
@@ -94,17 +98,20 @@ int main() {
     // multicore_lockout_start_blocking() during flash programming.
     multicore_lockout_victim_init();
 
-    init_board_status_led("GP25");
+#if REMORA_STATUS_LED_GPIO >= 0
+    init_board_status_led("GP" + std::to_string(REMORA_STATUS_LED_GPIO));
+#endif
 
     printf("\n=== Remora RP2350 ===\n");
     printf("CPU clock: %lu Hz\n", (unsigned long)clock_get_hz(clk_sys));
-    printf("Build: %s\n",
+    printf("Board: %s, build: %s, packet %lu bytes\n",
+        REMORA_BOARD_NAME,
 #ifdef ETH_CTRL
-        "ETH"
+        "ETH",
 #else
-        "SPI"
+        "SPI",
 #endif
-    );
+        (unsigned long)Config::dataBuffSize);
 
     // ---------------------------------------------------------------------------
     // Construct the communications interface
@@ -124,7 +131,8 @@ int main() {
     );
 #endif
 
-    // CommsHandler wraps the transport and implements the 100-cycle watchdog.
+    // CommsHandler wraps the transport and implements the comms watchdog
+    // (Config::commsTimeoutMs) and the safe-state decision.
     // It is registered as a servo-thread module by the Remora constructor.
     auto commsHandler = std::make_shared<CommsHandler>();
     commsHandler->setInterface(std::move(commsInterface));
@@ -134,15 +142,16 @@ int main() {
     //   Base thread   — TIMER0 alarm 0, 40 kHz, highest priority
     //   Servo thread  — TIMER0 alarm 1,  1 kHz
     //   Serial thread — TIMER1 alarm 0, 57.6 kHz (TMC UART bit clock)
+    // Each has its own alarm and IRQ priority (see RP2350_timer.h).
     // ---------------------------------------------------------------------------
     auto baseTimer = std::make_unique<RP2350_timer>(
-        0, false, Config::pruBaseFreq, nullptr, 0);
+        0, false, Config::pruBaseFreq, nullptr, 0x00);
 
     auto servoTimer = std::make_unique<RP2350_timer>(
-        1, false, Config::pruServoFreq, nullptr, 64);
+        1, false, Config::pruServoFreq, nullptr, 0x40);
 
     auto serialTimer = std::make_unique<RP2350_timer>(
-        0, true, Config::pruSerialFreq, nullptr, 128);
+        0, true, Config::pruSerialFreq, nullptr, 0x80);
 
     // ---------------------------------------------------------------------------
     // Construct the Remora engine and run

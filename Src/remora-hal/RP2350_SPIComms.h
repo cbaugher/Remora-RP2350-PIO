@@ -16,55 +16,62 @@
 // state machine (spi_slave.pio, SPI Mode-0, MSB-first) that directly samples
 // GPIO pins, immune to PL022 bugs.
 //
-// PIO assignment: PIO0 SM0 (leaves PIO1/PIO2 free for 7× QEI decoders).
+// PIO assignment: PIO0 (leaves PIO1/PIO2 free for up to 8 QEI decoders).
+// The SCK and CS pins are patched into the PIO program's 'wait gpio'
+// instructions at load time, so any pins can be used (board profile).
 //
-// Data flow (RX):
-//   CS LOW → PIO clocks 64 bytes → DMA chan A fills buffer[0] → chains to B
-//   DMA chan A completion IRQ → handleDmaRxInterrupt() → checkHeader()
-//     → dataCallback(valid)
-//   CS HIGH → handleNssInterrupt() → copy txData + re-arm TX DMA for next txn
-//
-// Data flow (TX):
-//   On CS RISE, memcpy ptrTxData→s_txAligned, re-arm TX DMA.
-//   TX DMA streams s_txAligned → PIO TX FIFO (high byte of txf word, MSB-first).
-//   PIO pre-drives MISO bit7 after pull noblock, before first SCK edge.
+// Framing is driven by the CS line, not by byte counts:
+//   CS RISE (end of a transaction) → handleNssInterrupt() on Core 1:
+//     - parks the SM at wait_cs (cancels the BCM2835 "phantom byte")
+//     - if exactly Config::dataBuffSize bytes arrived, hands that RX buffer
+//       to tasks() and points RX DMA at the other buffer
+//     - otherwise discards the partial packet (counted in rxFraming) — a
+//       glitch can no longer shift every later packet out of alignment
+//     - clears the PIO FIFOs and re-arms TX DMA with the newest TX packet
+//   tasks() (Core 1 main loop):
+//     - validates the received packet (header + CRC32) and copies a WRITE
+//       into rxData (CommsInterface::acceptRxPacket)
+//     - keeps a fresh TX packet (txData + seq + CRC32) ready for the next
+//       transaction (triple-buffered so the in-flight one is never touched)
 
 class RP2350_SPIComms : public CommsInterface {
 private:
     PIO  pio;
     uint pio_sm;
     uint pio_prog_offset;
-
-    volatile rxData_t* ptrRxData;
-    volatile txData_t* ptrTxData;
+    pio_program_t patchedProgram;
+    uint16_t patchedInstructions[32];
 
     int gpioMosi;
     int gpioMiso;
     int gpioClk;
     int gpioCs;
 
-    // DMA channels
-    int dmaRxChanA;     // RX channel A → rxDMABuffer[0], chains to B
-    int dmaRxChanB;     // RX channel B → rxDMABuffer[1], chains to A
-    int dmaTxChan;      // TX channel (re-armed each CS RISE)
-    int dmaMemCpyChan;  // mem-to-mem copy channel
+    int dmaRxChan;
+    int dmaTxChan;
 
-    volatile DMA_RxBuffer_t* ptrRxDMABuffer;
+    // RX double buffer
+    volatile uint8_t rxActive;          // buffer DMA is writing into
+    volatile int8_t  rxPending;         // complete buffer waiting for tasks(), -1 = none
 
-    uint8_t RXbufferIdx;
-    bool    copyRXbuffer;
-    bool    newWriteData;
+    // TX triple buffer
+    volatile uint8_t txInFlight;        // buffer armed in TX DMA
+    volatile int8_t  txReady;           // newest complete buffer, -1 = none
 
     ModuleInterrupt<RP2350_SPIComms>* nssInterrupt;
-    ModuleInterrupt<RP2350_SPIComms>* dmaRxInterrupt;
 
     void handleNssInterrupt();
-    void handleDmaRxInterrupt();
     void initDMA();
+    void armRx();
+    void armTx(uint8_t idx);
+    void buildNextTx();
 
 public:
-    static RP2350_SPIComms*  instance;
-    static volatile uint8_t  RxDMAmemoryIdx;
+    static RP2350_SPIComms* instance;
+
+    // Diagnostics
+    volatile uint32_t rxFraming = 0;    // transactions with the wrong byte count
+    volatile uint32_t rxOverrun = 0;    // packet overwritten before tasks() handled it
 
     RP2350_SPIComms(volatile rxData_t* ptrRxData, volatile txData_t* ptrTxData,
                     int mosiGpio, int misoGpio, int clkGpio, int csGpio);
@@ -72,6 +79,4 @@ public:
     void init()   override;
     void start()  override;
     void tasks()  override;
-
-    void checkHeader();
 };

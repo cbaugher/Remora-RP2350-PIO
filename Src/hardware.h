@@ -7,17 +7,17 @@
 // On RP2350 IRQ numbers are plain unsigned integers; map the type accordingly.
 typedef uint32_t IRQn_Type;
 
-// RP2350 has 52 peripheral IRQ lines (IRQ0–IRQ51).
-// remora-core's Interrupt class allocates a static vector table of this size.
-// IRQ numbers used:
-//   TIMER0_IRQ_0 (0)  — base thread alarm
-//   TIMER0_IRQ_1 (1)  — servo thread alarm
-//   TIMER1_IRQ_0 (8)  — serial thread alarm
-//   DMA_IRQ_0    (11) — SPI slave RX DMA completion
-//   DMA_IRQ_1    (12) — SPI slave TX DMA (if needed)
-//   IO_IRQ_BANK0 (13) — all GPIO interrupts (CS rising-edge, QEI index)
-//   GPIO pin numbers (0–29) — used as IRQ slot indices for ModuleInterrupt<T>
-#define PERIPH_COUNT_IRQn 52
+// remora-core's Interrupt class dispatches through a static table indexed by
+// "slot".  Slots 0..51 are RP2350 peripheral IRQ numbers (DMA_IRQ_0 = 10,
+// DMA_IRQ_1 = 11, ...).  GPIO interrupts get their own slots after those:
+// GPIO_IRQ_SLOT(n) = 52 + n for GPIO0..47.
+//
+// (Previously GPIO numbers were used directly as slots, so a QEI index on
+// GP10 or GP11 overwrote the DMA_IRQ_0 / DMA_IRQ_1 handlers.)
+#define RP2350_NUM_PERIPH_IRQS 52
+#define RP2350_NUM_GPIOS       48
+#define GPIO_IRQ_SLOT(gpio)    (RP2350_NUM_PERIPH_IRQS + (gpio))
+#define PERIPH_COUNT_IRQn      (RP2350_NUM_PERIPH_IRQS + RP2350_NUM_GPIOS)
 
 // ARM CMSIS intrinsic — single NOP instruction.
 // SoftwareSerial uses __NOP() for bit-timing; pico-sdk doesn't define it.

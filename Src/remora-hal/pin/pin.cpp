@@ -7,10 +7,14 @@
 // Parse "GP0" … "GP47" into an integer GPIO number.
 // Returns -1 and prints a diagnostic on failure.
 void Pin::configurePin() {
+    if (portAndPin.empty()) {
+        gpioNum = -1;       // optional pin left unassigned in config.txt
+        return;
+    }
     if (portAndPin.size() >= 3 && portAndPin.substr(0, 2) == "GP") {
         try {
             int n = std::stoi(portAndPin.substr(2));
-            if (n >= 0 && n <= 47) {
+            if (n >= 0 && n < (int)NUM_BANK0_GPIOS) {   // 30 on RP2350A, 48 on RP2350B
                 gpioNum = n;
                 return;
             }

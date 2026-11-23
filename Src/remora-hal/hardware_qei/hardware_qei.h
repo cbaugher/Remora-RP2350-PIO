@@ -12,45 +12,49 @@
 // electrical cycle and accumulates a signed 32-bit count accessible via
 // quadrature_encoder_get_count().
 //
-// The index pin (Z channel) is handled by a GPIO interrupt that records the
-// count at each index pulse.
+// PIO allocation: the program uses '.origin 0' and fills the instruction
+// memory, so each PIO block holds it once and runs up to 4 encoders.  PIO0
+// is the SPI slave, so encoders use PIO1 then PIO2: up to 8 encoders.
+// Each PIO block sees a 32-GPIO window (GPIO0-31, or GPIO16-47 on RP2350B);
+// the window is fixed by the first encoder placed in a block.
 //
-// NOTE: The chA and chB pins must currently be consecutive GPIO numbers because
-// the standard PIO program uses IN PINS 2 with base = chAPin.  If non-
-// consecutive pins are required, a modified PIO program is needed.
+// The index pin (Z channel) is handled by a GPIO interrupt.  It only records
+// the count while 'armed' is set (by the QEI module, when the host has asked
+// for an index event), so a stale index from before arming is never used.
 //
-// The STM32 version had these pins hardcoded as "PC_6"/"PC_7"/"PA_8".
-// The RP2350 constructor accepts pin numbers as arguments.  A matching change
-// to remora-core/modules/qei/qei.cpp is required to read "ChA Pin"/"ChB Pin"/
-// "Index Pin" from JSON and pass them here (see PortingPlan.md §12.2).
+// NOTE: chA and chB must be consecutive GPIOs (chB = chA + 1) because the PIO
+// program reads them with IN PINS 2.
 
 class Hardware_QEI {
 private:
     PIO  pioInst;
-    uint smNum;
-    uint pioOffset;
+    int  smNum;
 
     int  chAPin;
     int  chBPin;
     int  indexPin;
     bool hasIndex;
     int  modifier;
+    bool initialised;
 
     ModuleInterrupt<Hardware_QEI>* indexInterrupt;
 
     void handleIndexInterrupt();
+    bool claimStateMachine();
 
 public:
-    bool    indexDetected;
-    int32_t indexCount;
+    volatile bool    armed;           // capture the next index edge
+    volatile bool    indexDetected;   // set by the ISR, cleared by the QEI module
+    volatile int32_t indexCount;      // count at the index edge (valid when indexDetected)
 
     // hasIndex: true to enable the Z-channel interrupt
-    // modifier: PULLUP / PULLDOWN / NONE for the index pin input
+    // modifier: PULLUP / PULLDOWN / NONE for all encoder inputs
     // chAPin, chBPin: consecutive GPIO numbers for the A and B encoder channels
     // indexPin: GPIO for the Z channel (-1 if unused)
     Hardware_QEI(bool hasIndex, int modifier,
                  int chAPin = 14, int chBPin = 15, int indexPin = -1);
 
     void     init();
-    uint32_t get();   // returns current unsigned encoder count from PIO FIFO
+    bool     ok() const { return initialised; }
+    int32_t  get();   // current signed encoder count
 };

@@ -6,12 +6,13 @@
 ; This PIO program replaces it entirely.
 ;
 ; Pin roles (configured in C via sm_config_set_*_pins / set_jmp_pin):
-;   OUT pin 0  = MISO  (GP3)  — slave transmit
-;   IN  pin 0  = MOSI  (GP4)  — slave receive
+;   OUT pin 0  = MISO  — slave transmit
+;   IN  pin 0  = MOSI  — slave receive
 ;
 ; GPIO constants used by 'wait gpio':
-;   SCK_GPIO = 2 (GP2)
-;   CSN_GPIO = 5 (GP5)
+;   SCK_GPIO = 2, CSN_GPIO = 5 are placeholders.  RP2350_SPIComms::init()
+;   rewrites the GPIO index of every 'wait gpio' instruction for the board's
+;   SCK and CS pins before loading the program (board profile).
 ;
 ; SM shift configuration (set in C):
 ;   out: SHIFT_LEFT,  no autopull (threshold=32)

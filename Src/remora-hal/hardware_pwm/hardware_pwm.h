@@ -5,31 +5,37 @@
 
 // RP2350 hardware PWM.
 //
-// Every GPIO can produce PWM output.  The slice and channel are derived
-// algorithmically:
-//   slice   = gpio / 2     (0–11)
-//   channel = gpio % 2     (0 = CHAN_A, 1 = CHAN_B)
+// Every GPIO can produce PWM output; the slice and channel come from
+// pwm_gpio_to_slice_num() / pwm_gpio_to_channel() (12 slices on RP2350B).
 //
-// The clock divider is set so that the counter increments at 1 MHz (1 µs
-// resolution at a 150 MHz system clock), meaning `periodUs` directly sets
-// the wrap register and `dutyPercent` is converted to a level in µs.
+// Resolution: the counter runs as fast as the 16-bit wrap allows.  The clock
+// divider is the smallest whole number that fits the period into 65536
+// counts, so a 1 kHz output has 50000 steps (150 MHz / 3) instead of the
+// 1000 steps of a fixed 1 MHz counter.  A whole-number divider avoids the
+// period jitter a fractional divider adds.
 //
-// Two GPIOs on the same slice share the same period; changing the period on
-// one channel automatically updates both.
+// Two GPIOs on the same slice share the counter and therefore the period.
+// Both channels are tracked, so a period change keeps the sibling channel's
+// duty correct.
 
 class HardwarePWM {
 private:
     uint     gpioNum;
     uint     sliceNum;
     uint     channel;       // PWM_CHAN_A or PWM_CHAN_B
-    uint32_t timerClkHz;
+    bool     valid;
+
+    struct Slice {
+        HardwarePWM* chan[2];
+        uint32_t     periodUs;
+        uint32_t     top;       // wrap value; counts per period = top + 1
+    };
+    static Slice slices[12];
+
+    static void configureSlice(uint slice, uint32_t periodUs);
 
 public:
-    // One entry per slice — used to propagate period changes to sibling channels
-    static HardwarePWM* sliceInstances[12];
-
-    uint32_t periodUs;
-    float    periodPercent;
+    float    dutyPercent;
 
     // pin: "GPn" string, e.g. "GP1"
     HardwarePWM(uint32_t initialPeriodUs, float initialDutyPercent,

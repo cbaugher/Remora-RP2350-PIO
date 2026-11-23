@@ -7,126 +7,126 @@
 #include <cstdio>
 
 RP2350_SPIComms* RP2350_SPIComms::instance = nullptr;
-volatile uint8_t RP2350_SPIComms::RxDMAmemoryIdx = 0;
 
 static DMA_RxBuffer_t s_rxDMABuffer;
+static uint8_t __attribute__((aligned(4))) s_txBuffer[3][Config::dataBuffSize];
 
-// 64-byte-aligned TX shadow buffer.
-// txData (from remora-core) is only aligned(32); we copy here and DMA from here
-// to the PIO TX FIFO high byte, giving MSB-first SHIFT_LEFT behaviour.
-static uint8_t __attribute__((aligned(64))) s_txAligned[64];
+// RP2350 DMA TRANS_COUNT: bits 31:28 are the MODE field, 27:0 the count.
+static constexpr uint32_t DMA_COUNT_MASK = 0x0FFFFFFFu;
 
-RP2350_SPIComms::RP2350_SPIComms(volatile rxData_t* ptrRxData,
-                                   volatile txData_t* ptrTxData,
+RP2350_SPIComms::RP2350_SPIComms(volatile rxData_t* _ptrRxData,
+                                   volatile txData_t* _ptrTxData,
                                    int mosiGpio, int misoGpio,
                                    int clkGpio,  int csGpio)
     : pio(pio0), pio_sm(0), pio_prog_offset(0),
       gpioMosi(mosiGpio), gpioMiso(misoGpio),
       gpioClk(clkGpio), gpioCs(csGpio),
-      dmaRxChanA(-1), dmaRxChanB(-1), dmaTxChan(-1), dmaMemCpyChan(-1),
-      ptrRxDMABuffer(&s_rxDMABuffer),
-      RXbufferIdx(0), copyRXbuffer(false), newWriteData(false),
-      nssInterrupt(nullptr), dmaRxInterrupt(nullptr)
+      dmaRxChan(-1), dmaTxChan(-1),
+      rxActive(0), rxPending(-1),
+      txInFlight(0), txReady(-1),
+      nssInterrupt(nullptr)
 {
-    this->ptrRxData = ptrRxData;
-    this->ptrTxData = ptrTxData;
+    // These are the CommsInterface members used by acceptRxPacket() and
+    // buildTxPacket().  (The previous version declared its own private copies
+    // with the same names, which left the base-class pointers unset.)
+    ptrRxData = _ptrRxData;
+    ptrTxData = _ptrTxData;
     instance = this;
 }
 
-void RP2350_SPIComms::initDMA() {
-    dmaRxChanA    = dma_claim_unused_channel(true);
-    dmaRxChanB    = dma_claim_unused_channel(true);
-    dmaTxChan     = dma_claim_unused_channel(true);
-    dmaMemCpyChan = dma_claim_unused_channel(true);
+void RP2350_SPIComms::armRx() {
+    dma_channel_set_write_addr(dmaRxChan,
+        (void*)s_rxDMABuffer.buffer[rxActive].rxBuffer, false);
+    dma_channel_set_trans_count(dmaRxChan, Config::dataBuffSize, true);
+}
 
-    uint rxDreq = pio_get_dreq(pio, pio_sm, false);   // RX DREQ
-    uint txDreq = pio_get_dreq(pio, pio_sm, true);    // TX DREQ
+void RP2350_SPIComms::armTx(uint8_t idx) {
+    dma_channel_set_read_addr(dmaTxChan, s_txBuffer[idx], false);
+    dma_channel_set_trans_count(dmaTxChan, Config::dataBuffSize, true);
+}
+
+void RP2350_SPIComms::initDMA() {
+    dmaRxChan = dma_claim_unused_channel(true);
+    dmaTxChan = dma_claim_unused_channel(true);
+
+    uint rxDreq = pio_get_dreq(pio, pio_sm, false);
+    uint txDreq = pio_get_dreq(pio, pio_sm, true);
 
     // RX FIFO: byte 0 (LSB) of the 32-bit word holds ISR[7:0] = received byte.
     volatile uint8_t* rxFifoAddr = (volatile uint8_t*)&pio->rxf[pio_sm];
     // TX FIFO: byte 3 (MSB) so that SHIFT_LEFT outputs bit31 first = MSB of byte.
     volatile uint8_t* txFifoAddr = ((volatile uint8_t*)&pio->txf[pio_sm]) + 3;
 
-    // ---- RX channel A → buffer[0], chains to B ----
-    dma_channel_config cfgA = dma_channel_get_default_config(dmaRxChanA);
-    channel_config_set_transfer_data_size(&cfgA, DMA_SIZE_8);
-    channel_config_set_dreq(&cfgA, rxDreq);
-    channel_config_set_read_increment(&cfgA, false);
-    channel_config_set_write_increment(&cfgA, true);
-    channel_config_set_chain_to(&cfgA, dmaRxChanB);
-    channel_config_set_irq_quiet(&cfgA, false);
-    dma_channel_configure(dmaRxChanA, &cfgA,
-        (void*)ptrRxDMABuffer->buffer[0].rxBuffer,
-        (void*)rxFifoAddr,
-        Config::dataBuffSize,
-        false);
+    dma_channel_config cfgRx = dma_channel_get_default_config(dmaRxChan);
+    channel_config_set_transfer_data_size(&cfgRx, DMA_SIZE_8);
+    channel_config_set_dreq(&cfgRx, rxDreq);
+    channel_config_set_read_increment(&cfgRx, false);
+    channel_config_set_write_increment(&cfgRx, true);
+    dma_channel_configure(dmaRxChan, &cfgRx,
+        (void*)s_rxDMABuffer.buffer[0].rxBuffer, (void*)rxFifoAddr,
+        Config::dataBuffSize, false);
 
-    // ---- RX channel B → buffer[1], chains back to A ----
-    dma_channel_config cfgB = dma_channel_get_default_config(dmaRxChanB);
-    channel_config_set_transfer_data_size(&cfgB, DMA_SIZE_8);
-    channel_config_set_dreq(&cfgB, rxDreq);
-    channel_config_set_read_increment(&cfgB, false);
-    channel_config_set_write_increment(&cfgB, true);
-    channel_config_set_chain_to(&cfgB, dmaRxChanA);
-    channel_config_set_irq_quiet(&cfgB, false);
-    dma_channel_configure(dmaRxChanB, &cfgB,
-        (void*)ptrRxDMABuffer->buffer[1].rxBuffer,
-        (void*)rxFifoAddr,
-        Config::dataBuffSize,
-        false);
-
-    // ---- TX channel — streams s_txAligned once per transaction ----
-    // Re-armed (with fresh txData copy) on each CS RISING edge.
     dma_channel_config cfgTx = dma_channel_get_default_config(dmaTxChan);
     channel_config_set_transfer_data_size(&cfgTx, DMA_SIZE_8);
     channel_config_set_dreq(&cfgTx, txDreq);
     channel_config_set_read_increment(&cfgTx, true);
     channel_config_set_write_increment(&cfgTx, false);
     dma_channel_configure(dmaTxChan, &cfgTx,
-        (void*)txFifoAddr,
-        s_txAligned,
-        Config::dataBuffSize,
-        false);
-
-    // Enable completion IRQ for both RX channels on DMA_IRQ_0
-    dma_channel_set_irq0_enabled(dmaRxChanA, true);
-    dma_channel_set_irq0_enabled(dmaRxChanB, true);
+        (void*)txFifoAddr, s_txBuffer[0],
+        Config::dataBuffSize, false);
 }
 
 void RP2350_SPIComms::init() {
-    // ---- Load PIO program ----
+    // The PIO program waits on SCK and CS with 'wait gpio' instructions, which
+    // encode an absolute GPIO number.  Patch them for this board's pins.
+    if (gpioClk > 31 || gpioCs > 31 || gpioMosi > 31 || gpioMiso > 31) {
+        printf("RP2350_SPIComms: SPI pins must be GPIO0-31 (got MOSI=%d MISO=%d CLK=%d CS=%d)\n",
+               gpioMosi, gpioMiso, gpioClk, gpioCs);
+        return;
+    }
+
+    const uint len = spi_slave_mode0_program.length;
+    for (uint i = 0; i < len; i++) {
+        uint16_t instr = spi_slave_mode0_program.instructions[i];
+        bool isWaitGpio = (instr & 0xE060u) == 0x2000u;   // WAIT, source = GPIO
+        if (isWaitGpio) {
+            uint idx = instr & 0x1Fu;
+            if (idx == spi_slave_mode0_SCK_GPIO) {
+                instr = (uint16_t)((instr & ~0x1Fu) | (uint)gpioClk);
+            } else if (idx == spi_slave_mode0_CSN_GPIO) {
+                instr = (uint16_t)((instr & ~0x1Fu) | (uint)gpioCs);
+            }
+        }
+        patchedInstructions[i] = instr;
+    }
+    patchedProgram = spi_slave_mode0_program;
+    patchedProgram.instructions = patchedInstructions;
+
     pio            = pio0;
-    pio_prog_offset = pio_add_program(pio, &spi_slave_mode0_program);
+    pio_prog_offset = pio_add_program(pio, &patchedProgram);
     pio_sm         = pio_claim_unused_sm(pio, true);
 
     pio_sm_config c = spi_slave_mode0_program_get_default_config(pio_prog_offset);
 
-    // Pin roles
     sm_config_set_out_pins(&c, gpioMiso, 1);   // OUT pin 0 = MISO (driven by PIO)
     sm_config_set_in_pins(&c, gpioMosi);        // IN  pin 0 = MOSI (sampled by PIO)
-    sm_config_set_jmp_pin(&c, gpioCs);          // JMP pin   = CSn  (HIGH=idle)
 
-    // Out shift: LEFT (MSB first), no autopull — explicit pull noblock in program
-    // In  shift: LEFT (MSB first), no autopush — explicit push noblock in program.
-    //   autopush uses IFFULL=0 semantics: even if enabled, the explicit
-    //   'push noblock' (which is IFFULL=0,NOBLOCK=1) would push a second zero
-    //   word after autopush cleared the ISR, producing alternating valid/0x00
-    //   bytes in the DMA buffer.  Disabling autopush makes push noblock the
-    //   sole mechanism: it fires unconditionally after exactly 8 'in pins,1',
-    //   so ISR holds the received byte and exactly one word goes to the FIFO.
+    // Out shift: LEFT (MSB first), no autopull — explicit pull noblock in program.
+    // In  shift: LEFT (MSB first), no autopush — explicit push noblock in program
+    // (autopush would double-push, see spi_slave.pio).
     sm_config_set_out_shift(&c, false, false, 32);
     sm_config_set_in_shift(&c, false, false, 32);
 
-    // Run at system clock (150 MHz); Pi SPI SCK ≈ 1–8 MHz — ample margin
+    // Run at system clock (150 MHz).  The program needs a few PIO cycles per
+    // SCK half-period, so SCK up to roughly 25 MHz is fine.
     sm_config_set_clkdiv(&c, 1.0f);
 
     // ---- GPIO setup ----
-    // MISO: PIO-controlled output
-    gpio_set_function(gpioMiso, GPIO_FUNC_PIO0);
+    pio_gpio_init(pio, gpioMiso);
     pio_sm_set_consecutive_pindirs(pio, pio_sm, gpioMiso, 1, true);
 
-    // MOSI, SCK, CSn: SIO inputs readable by PIO (wait gpio / in pins / jmp pin
-    // all read the raw GPIO input bus regardless of function).
+    // MOSI, SCK, CSn: SIO inputs readable by PIO (wait gpio / in pins read the
+    // raw GPIO input bus regardless of function).
     gpio_init(gpioMosi);
     gpio_set_dir(gpioMosi, GPIO_IN);
     gpio_pull_up(gpioMosi);   // float → 0xFF when disconnected
@@ -139,54 +139,37 @@ void RP2350_SPIComms::init() {
     gpio_set_dir(gpioCs, GPIO_IN);
     gpio_pull_up(gpioCs);     // deasserted (high) when master absent
 
-    // ---- Initialise SM, park at wait_cs ----
     pio_sm_init(pio, pio_sm,
                 pio_prog_offset + spi_slave_mode0_offset_wait_cs,
                 &c);
     // SM enabled in start() after DMA is armed
 
-    printf("RP2350_SPIComms: PIO%u SM%u offset=%u MISO=GP%d MOSI=GP%d CLK=GP%d CS=GP%d\n",
+    printf("RP2350_SPIComms: PIO%u SM%u offset=%u MISO=GP%d MOSI=GP%d CLK=GP%d CS=GP%d, %lu-byte packets\n",
            pio_get_index(pio), pio_sm, pio_prog_offset,
-           gpioMiso, gpioMosi, gpioClk, gpioCs);
+           gpioMiso, gpioMosi, gpioClk, gpioCs, (unsigned long)Config::dataBuffSize);
 
     initDMA();
 
-    // DMA RX completion interrupt
-    dmaRxInterrupt = new ModuleInterrupt<RP2350_SPIComms>(
-        DMA_IRQ_0,
-        this,
-        &RP2350_SPIComms::handleDmaRxInterrupt
-    );
-    irq_set_exclusive_handler(DMA_IRQ_0, dma_irq0_handler);
-    irq_set_priority(DMA_IRQ_0, 64);
-    irq_set_enabled(DMA_IRQ_0, true);
-
-    // CS edge interrupt
+    // CS edge interrupt (Core 1 — init() runs there)
     nssInterrupt = new ModuleInterrupt<RP2350_SPIComms>(
-        gpioCs,
+        GPIO_IRQ_SLOT(gpioCs),
         this,
         &RP2350_SPIComms::handleNssInterrupt
     );
-    gpio_set_irq_enabled(gpioCs, GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_enabled(gpioCs, GPIO_IRQ_EDGE_RISE, true);
 }
 
 void RP2350_SPIComms::start() {
-    memset((void*)ptrRxDMABuffer->buffer[0].rxBuffer, 0, Config::dataBuffSize);
-    memset((void*)ptrRxDMABuffer->buffer[1].rxBuffer, 0, Config::dataBuffSize);
+    memset((void*)s_rxDMABuffer.buffer[0].rxBuffer, 0, Config::dataBuffSize);
+    memset((void*)s_rxDMABuffer.buffer[1].rxBuffer, 0, Config::dataBuffSize);
 
-    // Pre-load TX shadow buffer so the first transaction has a valid response.
-    memcpy(s_txAligned, (const void*)ptrTxData->txBuffer, Config::dataBuffSize);
+    // First TX packet so the first transaction has a valid response.
+    buildTxPacket(s_txBuffer[0], Config::pruData);
+    txInFlight = 0;
+    txReady = -1;
 
-    // Pre-arm TX DMA — fills PIO TX FIFO before the first CS assertion.
-    // Subsequent re-arms happen on each CS RISING edge (handleNssInterrupt).
-    dma_channel_set_read_addr(dmaTxChan, s_txAligned, false);
-    dma_channel_set_trans_count(dmaTxChan, Config::dataBuffSize, false);
-    dma_channel_start(dmaTxChan);
-
-    // Wait for CS to be HIGH (between transactions) before starting the SM.
-    // If the Pi is already mid-transaction when the SM enables, the first
-    // wait_cs would pass immediately and the PIO would start mid-byte.
-    // Synchronising here ensures the SM catches a clean CS LOW → transaction start.
+    // Wait for CS to be HIGH (between transactions) before starting the SM,
+    // so the SM starts on a clean CS LOW at the start of a transaction.
     {
         absolute_time_t dl = make_timeout_time_ms(2000);
         while (!gpio_get(gpioCs) && !time_reached(dl)) tight_loop_contents();
@@ -194,103 +177,95 @@ void RP2350_SPIComms::start() {
             printf("RP2350_SPIComms: warning — CS never went HIGH during start()\n");
     }
 
-    // Start RX ping-pong (chan A first; chains to B on completion)
-    dma_channel_start(dmaRxChanA);
+    rxActive = 0;
+    rxPending = -1;
+    armRx();
+    armTx(txInFlight);
 
-    // Enable PIO SM — begins waiting at wait_cs for CS LOW
     pio_sm_set_enabled(pio, pio_sm, true);
 
-    printf("RP2350_SPIComms: PIO SM started, DMA RX A=%d B=%d TX=%d\n",
-           dmaRxChanA, dmaRxChanB, dmaTxChan);
+    printf("RP2350_SPIComms: PIO SM started, DMA RX=%d TX=%d\n", dmaRxChan, dmaTxChan);
 }
 
-void RP2350_SPIComms::handleDmaRxInterrupt() {
-    if (dma_channel_get_irq0_status(dmaRxChanA)) {
-        dma_channel_acknowledge_irq0(dmaRxChanA);
-        // Reset write addr and count so chan A is ready when chan B chains back.
-        // Without this, WRITE_ADDR stays at buffer[0]+64 and TRANS_COUNT wraps
-        // to 2^32, causing a DMA runaway on the 3rd packet.
-        dma_channel_set_write_addr(dmaRxChanA,
-            (void*)ptrRxDMABuffer->buffer[0].rxBuffer, false);
-        dma_channel_set_trans_count(dmaRxChanA, Config::dataBuffSize, false);
-        RxDMAmemoryIdx = 0;
-        checkHeader();
-    } else if (dma_channel_get_irq0_status(dmaRxChanB)) {
-        dma_channel_acknowledge_irq0(dmaRxChanB);
-        dma_channel_set_write_addr(dmaRxChanB,
-            (void*)ptrRxDMABuffer->buffer[1].rxBuffer, false);
-        dma_channel_set_trans_count(dmaRxChanB, Config::dataBuffSize, false);
-        RxDMAmemoryIdx = 1;
-        checkHeader();
-    }
-}
-
-void RP2350_SPIComms::checkHeader() {
-    uint32_t hdr = (uint32_t)ptrRxDMABuffer->buffer[RxDMAmemoryIdx].header;
-
-    if (hdr == Config::pruRead || hdr == Config::pruWrite) {
-        dataCallback(true);
-        if (hdr == Config::pruWrite) {
-            newWriteData = true;
-            RXbufferIdx  = RxDMAmemoryIdx;
-        }
-    } else {
-        dataCallback(false);
-    }
-}
-
+__attribute__((section(".time_critical.spi_nss_irq")))
 void RP2350_SPIComms::handleNssInterrupt() {
-    if (gpio_get(gpioCs) == 1) {
-        // CS RISING edge — transaction ended.
-        //
-        // BCM2835 SPI holds CS low for ~1 SCK period after the final clock edge.
-        // During that window the SM wraps to wait_cs, finds CSN=0, falls through,
-        // and starts a phantom byte-65: pull noblock gets 0x00000000 (FIFO empty),
-        // drives MISO=0, then stalls at 'wait 1 gpio SCK'.  On the NEXT transaction
-        // those stalled SCK pulses complete the phantom byte, shifting every real
-        // TX byte one position later on the wire.
-        //
-        // Injecting a JMP cancels the stall immediately and parks the SM at
-        // wait_cs (which blocks on 'wait 0 gpio CSN' while CS is HIGH).
-        pio_sm_exec(pio, pio_sm,
-            pio_encode_jmp(pio_prog_offset + spi_slave_mode0_offset_wait_cs));
-
-        // Copy fresh txData and re-arm TX DMA during the ~850µs CS HIGH gap
-        // so the PIO TX FIFO is pre-filled before the next CS FALL.
-        memcpy(s_txAligned, (const void*)ptrTxData->txBuffer, Config::dataBuffSize);
-        dma_channel_abort(dmaTxChan);
-        dma_channel_set_read_addr(dmaTxChan, s_txAligned, false);
-        dma_channel_set_trans_count(dmaTxChan, Config::dataBuffSize, false);
-        dma_channel_start(dmaTxChan);
-
-        if (newWriteData) {
-            copyRXbuffer = true;
-            newWriteData = false;
-        }
+    if (gpio_get(gpioCs) == 0) {
+        return;     // only the rising (end of transaction) edge matters
     }
-    // CS FALLING edge: nothing needed — TX FIFO already pre-filled from CS RISE,
-    // RX ping-pong is running, PIO SM transitions automatically from wait_cs.
+
+    // BCM2835 SPI holds CS low for ~1 SCK period after the final clock edge.
+    // During that window the SM wraps to wait_cs, finds CSN=0, falls through
+    // and starts a phantom byte.  Park the SM at wait_cs and clear its shift
+    // registers so the next transaction starts clean.
+    pio_sm_exec(pio, pio_sm,
+        pio_encode_jmp(pio_prog_offset + spi_slave_mode0_offset_wait_cs));
+    pio_sm_exec(pio, pio_sm, pio_encode_mov(pio_isr, pio_null));
+    pio_sm_exec(pio, pio_sm, pio_encode_mov(pio_osr, pio_null));
+
+    // Let RX DMA take the last byte out of the FIFO (it is pushed on the
+    // final SCK rising edge, before CS rises; DMA moves it within ns).
+    for (int i = 0; i < 32 && !pio_sm_is_rx_fifo_empty(pio, pio_sm); i++) {
+        tight_loop_contents();
+    }
+
+    uint32_t remaining = dma_channel_hw_addr(dmaRxChan)->transfer_count & DMA_COUNT_MASK;
+    dma_channel_abort(dmaRxChan);
+    dma_channel_abort(dmaTxChan);
+    pio_sm_clear_fifos(pio, pio_sm);
+
+    if (remaining == 0) {
+        // Exactly one packet: hand it to tasks(), receive into the other buffer.
+        if (rxPending >= 0) {
+            rxOverrun = rxOverrun + 1;
+        }
+        rxPending = (int8_t)rxActive;
+        rxActive ^= 1;
+    } else if (remaining != Config::dataBuffSize) {
+        // Wrong length (glitch, or a host built for another packet size).
+        // Drop it; the next transaction starts from byte 0 again.
+        rxFraming = rxFraming + 1;
+    }
+    armRx();
+
+    // Newest complete TX packet, or resend the previous one.
+    if (txReady >= 0) {
+        txInFlight = (uint8_t)txReady;
+        txReady = -1;
+    }
+    armTx(txInFlight);
+}
+
+void RP2350_SPIComms::buildNextTx() {
+    // Pick a buffer that is neither in flight nor the current ready one.
+    uint32_t irq = save_and_disable_interrupts();
+    uint8_t inFlight = txInFlight;
+    int8_t ready = txReady;
+    restore_interrupts(irq);
+
+    uint8_t idx = 0;
+    while (idx == inFlight || (int)idx == ready) {
+        idx++;
+    }
+
+    buildTxPacket(s_txBuffer[idx], Config::pruData);
+
+    irq = save_and_disable_interrupts();
+    txReady = (int8_t)idx;
+    restore_interrupts(irq);
 }
 
 void RP2350_SPIComms::tasks() {
-    if (!copyRXbuffer) return;
+    int8_t pending = rxPending;
+    if (pending >= 0) {
+        acceptRxPacket(s_rxDMABuffer.buffer[pending].rxBuffer);
 
-    auto* src  = (uint8_t*)ptrRxDMABuffer->buffer[RXbufferIdx].rxBuffer;
-    auto* dest = (uint8_t*)ptrRxData->rxBuffer;
+        uint32_t irq = save_and_disable_interrupts();
+        if (rxPending == pending) {
+            rxPending = -1;
+        }
+        restore_interrupts(irq);
+    }
 
-    uint32_t irq_state = save_and_disable_interrupts();
-
-    dma_channel_config cfg = dma_channel_get_default_config(dmaMemCpyChan);
-    channel_config_set_transfer_data_size(&cfg, DMA_SIZE_32);
-    channel_config_set_read_increment(&cfg, true);
-    channel_config_set_write_increment(&cfg, true);
-    dma_channel_configure(dmaMemCpyChan, &cfg,
-        dest, src,
-        Config::dataBuffSize / 4,
-        true);
-    dma_channel_wait_for_finish_blocking(dmaMemCpyChan);
-
-    restore_interrupts(irq_state);
-    copyRXbuffer = false;
-
+    // Keep the next TX packet fresh (encoder counts, inputs, seq echo).
+    buildNextTx();
 }

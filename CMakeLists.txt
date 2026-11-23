@@ -12,7 +12,24 @@ if (EXISTS ${picoVscode})
     include(${picoVscode})
 endif()
 # ====================================================================================
-set(PICO_BOARD waveshare_rp2350_plus_4mb CACHE STRING "Board type")
+# ---- Board profile ----
+# One firmware per board.  Select with -DREMORA_BOARD=<dir under boards/>:
+#   waveshare-rp2350-plus   (default, dev board: SPI, SPI-builtin, ETH)
+#   RP23-SV-P               (RasPiCNC servo board, SPI)
+#   RP23-PP2-E              (RasPiCNC Ethernet board, W5500)
+# See boards/README.md.
+set(REMORA_BOARD "waveshare-rp2350-plus" CACHE STRING "Board profile (directory under boards/)")
+set(REMORA_BOARD_DIR ${CMAKE_CURRENT_LIST_DIR}/boards/${REMORA_BOARD})
+if(NOT EXISTS ${REMORA_BOARD_DIR}/board.cmake)
+    message(FATAL_ERROR "Unknown REMORA_BOARD '${REMORA_BOARD}' (no ${REMORA_BOARD_DIR}/board.cmake)")
+endif()
+include(${REMORA_BOARD_DIR}/board.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    ${REMORA_BOARD_DIR}/board.cmake ${REMORA_BOARD_DIR}/config.txt)
+
+list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards/include/boards)
+set(PICO_BOARD ${REMORA_PICO_BOARD} CACHE STRING "Board type" FORCE)
+message(STATUS "Remora board profile: ${REMORA_BOARD} (PICO_BOARD=${PICO_BOARD})")
 
 cmake_minimum_required(VERSION 3.13)
 include(pico_sdk_import.cmake)
@@ -93,10 +110,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(ArduinoJson)
 
-# ---- remora-core sources (platform-agnostic, never modified) ----
+
+# ---- remora-core sources (platform-agnostic) ----
 set(REMORA_CORE_SOURCES
     Src/remora-core/remora.cpp
     Src/remora-core/comms/commsInterface.cpp
+    Src/remora-core/comms/packetCrc.cpp
     Src/remora-core/thread/pruThread.cpp
     Src/remora-core/thread/pruTimer.cpp
     Src/remora-core/thread/timerInterrupt.cpp
@@ -110,6 +129,7 @@ set(REMORA_CORE_SOURCES
     Src/remora-core/modules/analogPin/analogPin.cpp
     Src/remora-core/modules/pwm/pwm.cpp
     Src/remora-core/modules/qei/qei.cpp
+    Src/remora-core/modules/outputEnable/outputEnable.cpp
     Src/remora-core/modules/sigmaDelta/sigmaDelta.cpp
     Src/remora-core/modules/stepgen/stepgen.cpp
     Src/remora-core/modules/softEncoder/softEncoder.cpp
@@ -136,7 +156,7 @@ set(REMORA_CORE_SOURCES
     Src/remora-core/drivers/TMCStepper/PWMCONF.cpp
 )
 
-# ---- Common HAL sources (shared by both SPI and ETH targets) ----
+# ---- Common HAL sources (shared by SPI and ETH builds) ----
 set(REMORA_HAL_SOURCES
     Src/main.cpp
     Src/remora-hal/pin/pin.cpp
@@ -154,30 +174,9 @@ set(REMORA_INCLUDE_DIRS
     Src/remora-hal
 )
 
-# ---- SPI build target ----
-add_executable(remora_rp2350_spi
-    ${REMORA_CORE_SOURCES}
-    ${REMORA_HAL_SOURCES}
-    Src/remora-hal/RP2350_SPIComms.cpp
-    Src/remora-hal/sd_globals.cpp   # FatFs workspace objects (SDFatFS, SDFile, SDPath)
-    Src/remora-hal/hw_config.c      # SD card SPI1 hardware config (GP10-GP13)
-)
-target_include_directories(remora_rp2350_spi PRIVATE ${REMORA_INCLUDE_DIRS})
-target_compile_options(remora_rp2350_spi PRIVATE -fexceptions)
-target_compile_definitions(remora_rp2350_spi PRIVATE
-    SPI_CTRL=1
-    # SPI0 slave pins (from RPi master perspective):
-    #   MOSI = GP4 (SPI0_RX — slave receives from master)
-    #   MISO = GP3 (SPI0_TX — slave transmits to master)
-    SPI_MOSI_GPIO=4
-    SPI_MISO_GPIO=3
-    SPI_CLK_GPIO=2
-    SPI_CS_GPIO=5
-    # NO_FATFS_SPI is defined when the submodule is absent — fatfs.h falls back to stub
-    $<$<NOT:$<BOOL:${FATFS_SPI_AVAILABLE}>>:NO_FATFS_SPI=1>
-)
-target_link_libraries(remora_rp2350_spi
+set(REMORA_COMMON_LIBS
     pico_stdlib
+    pico_unique_id
     hardware_gpio
     hardware_spi
     hardware_dma
@@ -190,63 +189,22 @@ target_link_libraries(remora_rp2350_spi
     hardware_sync
     pico_multicore
     ArduinoJson
-    $<$<BOOL:${FATFS_SPI_AVAILABLE}>:FatFs_SPI>
 )
-pico_generate_pio_header(remora_rp2350_spi
-    ${CMAKE_CURRENT_LIST_DIR}/Src/remora-hal/spi_slave.pio)
-pico_generate_pio_header(remora_rp2350_spi
-    ${CMAKE_CURRENT_LIST_DIR}/Src/remora-hal/hardware_qei/quadrature_encoder.pio)
-target_compile_definitions(remora_rp2350_spi PRIVATE HAS_QUADRATURE_ENCODER_PIO_H=1)
-pico_enable_stdio_usb(remora_rp2350_spi 1)
-pico_enable_stdio_uart(remora_rp2350_spi 0)
-pico_add_extra_outputs(remora_rp2350_spi)  # generates .uf2, .bin, .hex
 
-# ---- SPI builtin-config build target ----
-# SPI comms to the Raspberry Pi host, but config is the hardcoded default
-# (no SD card or FatFs required).  Useful for verifying SPI connectivity
-# before the SD card is wired up.  Reaches ST_RUNNING as soon as the RPi
-# sends the first valid packet; jointFreqCmd values come from the host.
-add_executable(remora_rp2350_spi_builtin
-    ${REMORA_CORE_SOURCES}
-    ${REMORA_HAL_SOURCES}
-    Src/remora-hal/RP2350_SPIComms.cpp
-)
-target_include_directories(remora_rp2350_spi_builtin PRIVATE ${REMORA_INCLUDE_DIRS})
-target_compile_options(remora_rp2350_spi_builtin PRIVATE -fexceptions)
-target_compile_definitions(remora_rp2350_spi_builtin PRIVATE
-    SPI_CTRL=1
-    NO_FATFS_SPI=1      # skip SD card — use hardcoded default config
-    # SPI0 slave pins (from RPi master perspective):
-    #   MOSI = GP4 (SPI0_RX — slave receives from master)
-    #   MISO = GP3 (SPI0_TX — slave transmits to master)
-    SPI_MOSI_GPIO=4
-    SPI_MISO_GPIO=3
-    SPI_CLK_GPIO=2
-    SPI_CS_GPIO=5
-)
-target_link_libraries(remora_rp2350_spi_builtin
-    pico_stdlib
-    hardware_gpio
-    hardware_spi
-    hardware_dma
-    hardware_irq
-    hardware_timer
-    hardware_pwm
-    hardware_adc
-    hardware_pio
-    hardware_flash
-    hardware_sync
-    pico_multicore
-    ArduinoJson
-)
-pico_generate_pio_header(remora_rp2350_spi_builtin
-    ${CMAKE_CURRENT_LIST_DIR}/Src/remora-hal/spi_slave.pio)
-pico_generate_pio_header(remora_rp2350_spi_builtin
-    ${CMAKE_CURRENT_LIST_DIR}/Src/remora-hal/hardware_qei/quadrature_encoder.pio)
-target_compile_definitions(remora_rp2350_spi_builtin PRIVATE HAS_QUADRATURE_ENCODER_PIO_H=1)
-pico_enable_stdio_usb(remora_rp2350_spi_builtin 1)
-pico_enable_stdio_uart(remora_rp2350_spi_builtin 0)
-pico_add_extra_outputs(remora_rp2350_spi_builtin)
+# ---- Board default config, compiled in ----
+# boards/<board>/config.txt becomes a C string the firmware uses when the
+# flash config area is empty.
+set(REMORA_BOARD_CONFIG_HEADER ${CMAKE_CURRENT_BINARY_DIR}/generated/board_default_config.h)
+file(READ ${REMORA_BOARD_DIR}/config.txt REMORA_BOARD_CONFIG_JSON)
+string(FIND "${REMORA_BOARD_CONFIG_JSON}" ")remora_json\"" _delim_pos)
+if(NOT _delim_pos EQUAL -1)
+    message(FATAL_ERROR "${REMORA_BOARD_DIR}/config.txt must not contain ')remora_json\"'")
+endif()
+file(WRITE ${REMORA_BOARD_CONFIG_HEADER}.tmp
+    "// Generated from boards/${REMORA_BOARD}/config.txt — do not edit\n"
+    "#pragma once\n"
+    "static const char boardDefaultConfig[] = R\"remora_json(${REMORA_BOARD_CONFIG_JSON})remora_json\";\n")
+configure_file(${REMORA_BOARD_CONFIG_HEADER}.tmp ${REMORA_BOARD_CONFIG_HEADER} COPYONLY)
 
 # ---- W5500 / LwIP sources (ETH build only) ----
 set(LWIP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib/W5500_Networking/lwip)
@@ -303,50 +261,96 @@ set(W5500_INCLUDE_DIRS
     lib/W5500_Networking                            # arch/cc.h, lwipopts.h
 )
 
-# ---- ETH build target ----
-add_executable(remora_rp2350_eth
-    ${REMORA_CORE_SOURCES}
-    ${REMORA_HAL_SOURCES}
-    Src/remora-hal/RP2350_EthComms.cpp
-    ${LWIP_SOURCES}
+# ---- FatFs SD card sources (SPI + SD config builds only) ----
+set(REMORA_SD_SOURCES
+    Src/remora-hal/sd_globals.cpp   # FatFs workspace objects (SDFatFS, SDFile, SDPath)
+    Src/remora-hal/hw_config.c      # SD card SPI1 hardware config (GP10-GP13)
 )
-target_include_directories(remora_rp2350_eth PRIVATE
-    ${REMORA_INCLUDE_DIRS}
-    ${W5500_INCLUDE_DIRS}
-)
-target_compile_options(remora_rp2350_eth PRIVATE -fexceptions)
-target_compile_definitions(remora_rp2350_eth PRIVATE
-    ETH_CTRL=1
-    _WIZCHIP_=5500
-    # W5500 wired to the same GPIO header as the SPI build's Pi comms connector.
-    # RP2350 is SPI0 master here; pin roles are master-perspective (TX=MOSI, RX=MISO).
-    SPI_CLK_GPIO=2
-    SPI_MOSI_GPIO=3    # SPI0_TX — master transmits to W5500 MOSI
-    SPI_MISO_GPIO=4    # SPI0_RX — master receives from W5500 MISO
-    SPI_CS_GPIO=5
-    WIZ_RST_GPIO=6     # W5500 reset — any free GPIO; change if GP6 is needed elsewhere
-    # Clone chip workarounds — see option() block near the top of this file.
-    # Evaluates to W5500_CLONE_CHIP when the option is ON, nothing when OFF.
-    $<$<BOOL:${W5500_CLONE_CHIP}>:W5500_CLONE_CHIP>
-)
-target_link_libraries(remora_rp2350_eth
-    pico_stdlib
-    hardware_gpio
-    hardware_spi
-    hardware_dma
-    hardware_irq
-    hardware_timer
-    hardware_pwm
-    hardware_adc
-    hardware_pio
-    hardware_flash
-    hardware_sync
-    pico_multicore
-    ArduinoJson
-)
-pico_generate_pio_header(remora_rp2350_eth
-    ${CMAKE_CURRENT_LIST_DIR}/Src/remora-hal/hardware_qei/quadrature_encoder.pio)
-target_compile_definitions(remora_rp2350_eth PRIVATE HAS_QUADRATURE_ENCODER_PIO_H=1)
-pico_enable_stdio_usb(remora_rp2350_eth 1)
-pico_enable_stdio_uart(remora_rp2350_eth 0)
-pico_add_extra_outputs(remora_rp2350_eth)
+
+# ---- Firmware targets ----
+# remora_add_firmware(<target> <SPI|ETH> <SD|FLASH>)
+function(remora_add_firmware target comms config)
+    set(sources ${REMORA_CORE_SOURCES} ${REMORA_HAL_SOURCES})
+    set(defs
+        REMORA_BOARD_NAME="${REMORA_BOARD}"
+        REMORA_STATUS_LED_GPIO=${REMORA_STATUS_LED_GPIO}
+        REMORA_BOARD_CONFIG_HEADER="${REMORA_BOARD_CONFIG_HEADER}"
+        HAS_QUADRATURE_ENCODER_PIO_H=1
+    )
+    set(libs ${REMORA_COMMON_LIBS})
+    set(incs ${REMORA_INCLUDE_DIRS})
+
+    if(comms STREQUAL "SPI")
+        list(APPEND sources Src/remora-hal/RP2350_SPIComms.cpp)
+        list(APPEND defs
+            SPI_CTRL=1
+            SPI_MOSI_GPIO=${REMORA_SPI_MOSI_GPIO}
+            SPI_MISO_GPIO=${REMORA_SPI_MISO_GPIO}
+            SPI_CLK_GPIO=${REMORA_SPI_CLK_GPIO}
+            SPI_CS_GPIO=${REMORA_SPI_CS_GPIO}
+        )
+        if(config STREQUAL "SD")
+            if(NOT FATFS_SPI_AVAILABLE)
+                message(WARNING "${target}: FatFs submodule missing — building with flash config instead of SD")
+                set(config FLASH)
+            else()
+                list(APPEND sources ${REMORA_SD_SOURCES})
+                list(APPEND libs FatFs_SPI)
+            endif()
+        endif()
+        if(config STREQUAL "FLASH")
+            list(APPEND defs NO_FATFS_SPI=1 REMORA_CONFIG_FLASH=1)
+        endif()
+    elseif(comms STREQUAL "ETH")
+        list(APPEND sources Src/remora-hal/RP2350_EthComms.cpp ${LWIP_SOURCES})
+        list(APPEND incs ${W5500_INCLUDE_DIRS})
+        list(APPEND defs
+            ETH_CTRL=1
+            _WIZCHIP_=5500
+            REMORA_CONFIG_FLASH=1
+            # RP2350 is SPI master; pin roles are master-perspective (TX=MOSI, RX=MISO).
+            SPI_MOSI_GPIO=${REMORA_W5500_MOSI_GPIO}
+            SPI_MISO_GPIO=${REMORA_W5500_MISO_GPIO}
+            SPI_CLK_GPIO=${REMORA_W5500_CLK_GPIO}
+            SPI_CS_GPIO=${REMORA_W5500_CS_GPIO}
+            WIZ_RST_GPIO=${REMORA_W5500_RST_GPIO}
+            W5500_SPI_HZ=${REMORA_W5500_SPI_HZ}
+            $<$<BOOL:${W5500_CLONE_CHIP}>:W5500_CLONE_CHIP>
+        )
+    else()
+        message(FATAL_ERROR "${target}: comms must be SPI or ETH, got '${comms}'")
+    endif()
+
+    add_executable(${target} ${sources})
+    target_include_directories(${target} PRIVATE ${incs})
+    target_compile_options(${target} PRIVATE -fexceptions)
+    target_compile_definitions(${target} PRIVATE ${defs})
+    target_link_libraries(${target} ${libs})
+
+    if(comms STREQUAL "SPI")
+        pico_generate_pio_header(${target} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Src/remora-hal/spi_slave.pio)
+    endif()
+    pico_generate_pio_header(${target} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Src/remora-hal/hardware_qei/quadrature_encoder.pio)
+
+    pico_enable_stdio_usb(${target} 1)
+    pico_enable_stdio_uart(${target} 0)
+    pico_add_extra_outputs(${target})  # generates .uf2, .bin, .hex
+
+    # The firmware must end below the config area at the top of flash.
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tools/check_flash_size.py
+                $<TARGET_FILE:${target}> ${CMAKE_NM} "${PICO_FLASH_SIZE_BYTES}"
+        VERBATIM)
+
+    message(STATUS "Firmware ${target}: ${comms}, config from ${config}")
+endfunction()
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+foreach(fw ${REMORA_FIRMWARES})
+    string(REPLACE ":" ";" fw_parts ${fw})
+    list(GET fw_parts 0 fw_name)
+    list(GET fw_parts 1 fw_comms)
+    list(GET fw_parts 2 fw_config)
+    remora_add_firmware(${fw_name} ${fw_comms} ${fw_config})
+endforeach()

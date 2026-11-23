@@ -1,0 +1,40 @@
+{
+	"Board": "RP23-SV-P",
+	"Threads": [
+		{"Thread": "Base", "Frequency": 40000},
+		{"Thread": "Servo", "Frequency": 1000}
+	],
+	"Modules": [
+		{"Thread": "Servo", "Type": "Reset Pin", "Comment": "Reset request from Pi GPIO25", "Pin": "GP15", "Modifier": "Pull Down"},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM X command", "PWM Pin": "GP28", "Hardware PWM": "True", "SP[i]": 0, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM Y command", "PWM Pin": "GP29", "Hardware PWM": "True", "SP[i]": 1, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM Z command", "PWM Pin": "GP30", "Hardware PWM": "True", "SP[i]": 2, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM A command", "PWM Pin": "GP31", "Hardware PWM": "True", "SP[i]": 3, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM B command", "PWM Pin": "GP32", "Hardware PWM": "True", "SP[i]": 4, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM spindle command", "PWM Pin": "GP33", "Hardware PWM": "True", "SP[i]": 5, "Variable Freq": "False", "Period us": 500, "Safe Duty": 0},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "AUX PWM (isolated)", "PWM Pin": "GP2", "Hardware PWM": "True", "SP[i]": 6, "Variable Freq": "False", "Period us": 500, "Safe Duty": 0},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Encoder X", "ChA Pin": "GP3", "ChB Pin": "GP4", "Index Pin": "GP5", "Enable Index": "True", "Encoder[i]": 0, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Encoder Y", "ChA Pin": "GP8", "ChB Pin": "GP9", "Index Pin": "GP10", "Enable Index": "True", "Encoder[i]": 1, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Encoder Z", "ChA Pin": "GP6", "ChB Pin": "GP7", "Index Pin": "GP12", "Enable Index": "True", "Encoder[i]": 2, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Encoder A", "ChA Pin": "GP13", "ChB Pin": "GP14", "Index Pin": "GP11", "Enable Index": "True", "Encoder[i]": 3, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Encoder B", "ChA Pin": "GP20", "ChB Pin": "GP21", "Index Pin": "GP24", "Enable Index": "True", "Encoder[i]": 4, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Spindle encoder", "ChA Pin": "GP22", "ChB Pin": "GP23", "Index Pin": "GP27", "Enable Index": "True", "Encoder[i]": 5, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "MPG", "ChA Pin": "GP25", "ChB Pin": "GP26", "Enable Index": "False", "Encoder[i]": 6, "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "E-stop", "Pin": "GP34", "Mode": "Input", "Data Bit": 0, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX1", "Pin": "GP35", "Mode": "Input", "Data Bit": 1, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX2", "Pin": "GP36", "Mode": "Input", "Data Bit": 2, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX3", "Pin": "GP37", "Mode": "Input", "Data Bit": 3, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX4", "Pin": "GP38", "Mode": "Input", "Data Bit": 4, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Axis fault", "Pin": "GP39", "Mode": "Input", "Data Bit": 5, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "X limit", "Pin": "GP40", "Mode": "Input", "Data Bit": 6, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Y limit", "Pin": "GP41", "Mode": "Input", "Data Bit": 7, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Z limit", "Pin": "GP42", "Mode": "Input", "Data Bit": 8, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "A limit", "Pin": "GP43", "Mode": "Input", "Data Bit": 9, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "B limit", "Pin": "GP44", "Mode": "Input", "Data Bit": 10, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Hold button", "Pin": "GP45", "Mode": "Input", "Data Bit": 11, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Start button", "Pin": "GP46", "Mode": "Input", "Data Bit": 12, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Coolant button", "Pin": "GP47", "Mode": "Input", "Data Bit": 13, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle FWD (isolated)", "Pin": "GP1", "Mode": "Output", "Data Bit": 0, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle REV (isolated)", "Pin": "GP0", "Mode": "Output", "Data Bit": 1, "Invert": "False", "Modifier": "Pull None"}
+	]
+}

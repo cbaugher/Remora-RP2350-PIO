@@ -1,0 +1,40 @@
+{
+	"Board": "RP23-PP2-E",
+	"Threads": [
+		{"Thread": "Base", "Frequency": 40000},
+		{"Thread": "Servo", "Frequency": 1000}
+	],
+	"Modules": [
+		{"Thread": "Servo", "Type": "Output Enable", "Comment": "74AHCT541 OE (GPIO26, active low)", "Pin": "GP26", "Invert": "True"},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint0 (X) P1 pins 2/3", "Joint Number": 0, "Enable Pin": "", "Step Pin": "GP46", "Direction Pin": "GP45"},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint1 (Y) P1 pins 4/5", "Joint Number": 1, "Enable Pin": "", "Step Pin": "GP44", "Direction Pin": "GP43"},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint2 (Z) P1 pins 6/7", "Joint Number": 2, "Enable Pin": "", "Step Pin": "GP42", "Direction Pin": "GP41"},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint3 (A) P1 pins 8/9", "Joint Number": 3, "Enable Pin": "", "Step Pin": "GP40", "Direction Pin": "GP34"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-1", "Pin": "GP47", "Mode": "Output", "Data Bit": 0, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-14", "Pin": "GP32", "Mode": "Output", "Data Bit": 1, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-16", "Pin": "GP31", "Mode": "Output", "Data Bit": 2, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-17", "Pin": "GP30", "Mode": "Output", "Data Bit": 3, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-1", "Pin": "GP33", "Mode": "Output", "Data Bit": 4, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-14", "Pin": "GP29", "Mode": "Output", "Data Bit": 5, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-16", "Pin": "GP28", "Mode": "Output", "Data Bit": 6, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-17", "Pin": "GP27", "Mode": "Output", "Data Bit": 7, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-10", "Pin": "GP35", "Mode": "Input", "Data Bit": 0, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-11", "Pin": "GP36", "Mode": "Input", "Data Bit": 1, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-12", "Pin": "GP37", "Mode": "Input", "Data Bit": 2, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-13", "Pin": "GP38", "Mode": "Input", "Data Bit": 3, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P1-15", "Pin": "GP39", "Mode": "Input", "Data Bit": 4, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-2", "Pin": "GP25", "Mode": "Input", "Data Bit": 5, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-3", "Pin": "GP15", "Mode": "Input", "Data Bit": 6, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-4", "Pin": "GP20", "Mode": "Input", "Data Bit": 7, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-5", "Pin": "GP21", "Mode": "Input", "Data Bit": 8, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-6", "Pin": "GP4", "Mode": "Input", "Data Bit": 9, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-7", "Pin": "GP22", "Mode": "Input", "Data Bit": 10, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-8", "Pin": "GP23", "Mode": "Input", "Data Bit": 11, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-9", "Pin": "GP24", "Mode": "Input", "Data Bit": 12, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-10", "Pin": "GP0", "Mode": "Input", "Data Bit": 13, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-11", "Pin": "GP1", "Mode": "Input", "Data Bit": 14, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-12", "Pin": "GP2", "Mode": "Input", "Data Bit": 15, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-13", "Pin": "GP3", "Mode": "Input", "Data Bit": 16, "Invert": "True", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "P2-15", "Pin": "GP14", "Mode": "Input", "Data Bit": 17, "Invert": "True", "Modifier": "Pull None"}
+	]
+}

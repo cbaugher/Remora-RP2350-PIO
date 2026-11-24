@@ -130,6 +130,7 @@ set(REMORA_CORE_SOURCES
     Src/remora-core/modules/pwm/pwm.cpp
     Src/remora-core/modules/qei/qei.cpp
     Src/remora-core/modules/outputEnable/outputEnable.cpp
+    Src/remora-core/modules/pioStepgen/pioStepgen.cpp
     Src/remora-core/modules/sigmaDelta/sigmaDelta.cpp
     Src/remora-core/modules/stepgen/stepgen.cpp
     Src/remora-core/modules/softEncoder/softEncoder.cpp
@@ -163,6 +164,7 @@ set(REMORA_HAL_SOURCES
     Src/remora-hal/analogIn/analogIn.cpp
     Src/remora-hal/hardware_pwm/hardware_pwm.cpp
     Src/remora-hal/hardware_qei/hardware_qei.cpp
+    Src/remora-hal/hardware_stepgen/hardware_stepgen.cpp
     Src/remora-hal/board_led_status.cpp
     Src/remora-hal/hal_utils.cpp
     Src/remora-hal/RP2350_timer.cpp
@@ -331,6 +333,7 @@ function(remora_add_firmware target comms config)
         pico_generate_pio_header(${target} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Src/remora-hal/spi_slave.pio)
     endif()
     pico_generate_pio_header(${target} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Src/remora-hal/hardware_qei/quadrature_encoder.pio)
+    pico_generate_pio_header(${target} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/Src/remora-hal/hardware_stepgen/stepgen.pio)
 
     pico_enable_stdio_usb(${target} 1)
     pico_enable_stdio_uart(${target} 0)

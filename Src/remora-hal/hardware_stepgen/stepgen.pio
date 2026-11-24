@@ -1,0 +1,43 @@
+; PIO step/direction generator — one state machine per joint.
+;
+; The firmware sends one command per servo period (two 32-bit words):
+;   word A: bit 0      = DIR level
+;           bits 31:1  = number of steps N in this servo period (0 = delay only)
+;   word B: L          = wait before each step, in SM cycles (see timing)
+;
+; ISR holds H (pulse-high wait, cycles), loaded once at init and never
+; touched by the program.  STEP is the side-set pin, DIR the OUT pin.
+;
+; Timing at 1 SM cycle per instruction (clkdiv 1):
+;   STEP high          = H + 2 cycles
+;   STEP low between   = L + 3 cycles
+;   step period        = L + H + 5 cycles
+;   DIR -> first STEP  = L + 6 cycles   (dir setup)
+; N = 0 is a pure delay of about L + 3 cycles with DIR set — used to hold
+; DIR after the last step before a reversal (dir hold).
+
+.program stepgen
+.side_set 1 opt
+
+public start:
+.wrap_target
+    pull block              ; word A
+    out pins, 1             ; DIR
+    out x, 31               ; X = N
+    pull block              ; word B (stays in OSR for the whole command)
+    jmp !x idle
+    jmp x-- step_loop       ; X = N - 1 (always jumps: X was non-zero)
+step_loop:
+    mov y, osr
+low_wait:
+    jmp y-- low_wait
+    mov y, isr      side 1  ; STEP high
+high_wait:
+    jmp y-- high_wait
+    jmp x-- step_loop side 0 ; STEP low, next step while X was non-zero
+.wrap
+idle:
+    mov y, osr
+idle_wait:
+    jmp y-- idle_wait
+    jmp start

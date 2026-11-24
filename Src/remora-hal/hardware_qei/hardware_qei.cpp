@@ -34,10 +34,11 @@ void applyPull(int gpio, int modifier) {
 } // namespace
 
 Hardware_QEI::Hardware_QEI(bool hasIndex, int modifier,
-                            int chAPin, int chBPin, int indexPin)
+                            int chAPin, int chBPin, int indexPin,
+                            bool indexInvert)
     : pioInst(nullptr), smNum(-1),
       chAPin(chAPin), chBPin(chBPin), indexPin(indexPin),
-      hasIndex(hasIndex), modifier(modifier), initialised(false),
+      hasIndex(hasIndex), indexInvert(indexInvert), modifier(modifier), initialised(false),
       indexInterrupt(nullptr),
       armed(false), indexDetected(false), indexCount(0)
 {}
@@ -112,7 +113,8 @@ void Hardware_QEI::init() {
         gpio_init(indexPin);
         gpio_set_dir(indexPin, GPIO_IN);
         applyPull(indexPin, modifier);
-        gpio_set_irq_enabled(indexPin, GPIO_IRQ_EDGE_RISE, true);
+        // Latch on the leading edge of the index pulse.
+        gpio_set_irq_enabled(indexPin, indexInvert ? GPIO_IRQ_EDGE_FALL : GPIO_IRQ_EDGE_RISE, true);
     }
     initialised = true;
     printf("Hardware_QEI: PIO%u SM%d\n", pio_get_index(pioInst), smNum);

@@ -44,9 +44,48 @@ The board reports `board-status` 7 while it runs its compiled-in default.
 2. If the chip/flash differs, add a board header under `boards/include/boards/`.
 3. Add the board's flash size to `FLASH_MB` in `tools/make_config_uf2.py`.
 
+## Step generation
+
+Two module types drive step/dir outputs:
+
+| | `PIO Stepgen` (Servo thread) | `Stepgen` (Base thread, software) |
+| --- | --- | --- |
+| Max rate | ≈ 1 / (2 × step length): ≈ 198 kHz at 2.5 µs | Base freq / 2: 20 kHz at 40 kHz |
+| Step pulse | `"Step Length us"` (default 2.5), exact | `"Step Ticks"` × base period (default 1 = 25 µs) |
+| DIR setup / hold | `"Dir Setup us"` (default 5), exact | `"Dir Setup Ticks"` × base period (default 1 = 25 µs) |
+| Joints | 4 on PIO0 (Ethernet build); more on PIO1/PIO2 if no QEI uses them | any |
+| Options | `"Step Invert"`, `"Dir Invert"`, `"Enable Pin"` | `"Enable Pin"` |
+
+`PIO Stepgen` sends each servo period's steps as one burst, spread evenly
+over the period.  Its feedback counts queued steps, so it leads the physical
+steps by up to one servo period.  If no PIO state machine is free the module
+is not created (the boot log says so) — use `Stepgen` for that joint.
+
+In LinuxCNC, set the step-rate limit per joint (default is PRU_base_freq / 2,
+the software limit):
+
+```
+setp remora.joint.0.max-freq 198000    # PIO Stepgen joints
+```
+
+## Encoders with inverted index (RP23-PP2-E)
+
+The PP2-E input buffers invert every input, including an encoder index.  Add
+`"Index Invert": "True"` so the index latches on its leading edge:
+
+```json
+{"Thread": "Servo", "Type": "QEI", "Comment": "Spindle encoder, P2 pins 10/11, index pin 12",
+ "ChA Pin": "GP0", "ChB Pin": "GP1", "Index Pin": "GP2", "Enable Index": "True",
+ "Index Invert": "True", "Encoder[i]": 0, "Modifier": "Pull None"}
+```
+
+ChB must be ChA + 1.  Usable pairs are listed in the PP2-E review.  A QEI and
+a Digital Pin may use the same GPIOs.
+
 ## RP23-PP2-E default config
 
 The PP2-E `config.txt` is a starter layout (SmoothStepper-style P1: X/Y/Z/A
-step/dir on pins 2–9, all P1/P2 inputs inverted for the 74LVC14, output
-buffers enabled through GPIO26 only while the board is enabled).  Check it
-against your wiring before use.
+step/dir on pins 2–9 as `PIO Stepgen`, 2.5 µs step / 5 µs dir setup; all
+P1/P2 inputs inverted for the 74LVC14; output buffers enabled through GPIO26
+only while the board is enabled).  Check it against your wiring and drivers
+before use.

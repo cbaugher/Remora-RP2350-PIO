@@ -34,6 +34,7 @@ private:
     int  chBPin;
     int  indexPin;
     bool hasIndex;
+    bool indexInvert;   // latch on the falling edge (index inverted by the board)
     int  modifier;
     bool initialised;
 
@@ -51,8 +52,11 @@ public:
     // modifier: PULLUP / PULLDOWN / NONE for all encoder inputs
     // chAPin, chBPin: consecutive GPIO numbers for the A and B encoder channels
     // indexPin: GPIO for the Z channel (-1 if unused)
+    // indexInvert: true if the index pulse is active-low at the GPIO (e.g.
+    //   RP23-PP2-E, where the 74LVC14 input buffers invert it)
     Hardware_QEI(bool hasIndex, int modifier,
-                 int chAPin = 14, int chBPin = 15, int indexPin = -1);
+                 int chAPin = 14, int chBPin = 15, int indexPin = -1,
+                 bool indexInvert = false);
 
     void     init();
     bool     ok() const { return initialised; }

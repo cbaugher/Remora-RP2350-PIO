@@ -66,6 +66,7 @@ typedef struct {
 	hal_float_t 	*freq_cmd[JOINTS];			// pin: frequency command monitoring, available in LinuxCNC
 	hal_float_t 	maxvel[JOINTS];				// param: max velocity, (pos units/sec)
 	hal_float_t 	maxaccel[JOINTS];			// param: max accel (pos units/sec^2)
+	hal_float_t		max_freq[JOINTS];		// param: max step rate, steps/s (0 = base freq / 2)
 	hal_float_t		*pgain[JOINTS];
 	hal_float_t		*ff1gain[JOINTS];
 	hal_float_t		*deadband[JOINTS];
@@ -299,6 +300,14 @@ This is throwing errors from axis.py for some reason...
 		        comp_id, "%s.joint.%01d.maxaccel", prefix, n);
 		if (retval < 0) goto error;
 		data->maxaccel[n] = 1.0;
+
+		// Max step rate for this joint.  Default (0) = PRU_base_freq / 2, the
+		// software Stepgen's limit.  Raise it for joints on a "PIO Stepgen"
+		// (about 200000 at 2.5 us step length).
+		retval = hal_param_float_newf(HAL_RW, &(data->max_freq[n]),
+		        comp_id, "%s.joint.%01d.max-freq", prefix, n);
+		if (retval < 0) goto error;
+		data->max_freq[n] = 0.0;
 	}
 
 	retval = remora_io_export(&data->io, comp_id, prefix);
@@ -446,7 +455,9 @@ void update_freq(void *arg, long period)
 		}
 
 		// calculate frequency limit
-		max_freq = PRU_base_freq;
+		// Software Stepgen: STEP high one base tick, low at least one tick,
+		// so at most PRU_base_freq / 2.  PIO Stepgen joints set max-freq.
+		max_freq = (data->max_freq[i] > 0.0) ? data->max_freq[i] : PRU_base_freq / 2.0;
 
 		// check for user specified frequency limit parameter
 		if (data->maxvel[i] <= 0.0)

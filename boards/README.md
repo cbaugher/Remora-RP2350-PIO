@@ -51,15 +51,17 @@ Two module types drive step/dir outputs:
 | | `PIO Stepgen` (Servo thread) | `Stepgen` (Base thread, software) |
 | --- | --- | --- |
 | Max rate | ≈ 1 / (2 × step length): ≈ 198 kHz at 2.5 µs | Base freq / 2: 20 kHz at 40 kHz |
+| Step spacing | even at the commanded rate (within 0.1 µs), across servo periods | on the base-thread grid (25 µs at 40 kHz) |
 | Step pulse | `"Step Length us"` (default 2.5), exact | `"Step Ticks"` × base period (default 1 = 25 µs) |
 | DIR setup / hold | `"Dir Setup us"` (default 5), exact | `"Dir Setup Ticks"` × base period (default 1 = 25 µs) |
-| Joints | 4 on PIO0 (Ethernet build); more on PIO1/PIO2 if no QEI uses them | any |
+| Latency | one servo period | none |
+| Joints | 4 on PIO0 (Ethernet build); more on PIO1/PIO2 if QEI leaves room | any |
 | Options | `"Step Invert"`, `"Dir Invert"`, `"Enable Pin"` | `"Enable Pin"` |
 
-`PIO Stepgen` sends each servo period's steps as one burst, spread evenly
-over the period.  Its feedback counts queued steps, so it leads the physical
-steps by up to one servo period.  If no PIO state machine is free the module
-is not created (the boot log says so) — use `Stepgen` for that joint.
+`PIO Stepgen` plans each servo period one period ahead on a continuous
+timeline in the PIO state machine: steps are spaced by the commanded rate,
+not bunched per servo period.  The servo thread must run at 150 Hz or faster
+(spacing field limit).
 
 In LinuxCNC, set the step-rate limit per joint (default is PRU_base_freq / 2,
 the software limit):
@@ -67,6 +69,26 @@ the software limit):
 ```
 setp remora.joint.0.max-freq 198000    # PIO Stepgen joints
 ```
+
+### Position feedback and E-stop
+
+Both stepgens report only steps that have actually been output.  When a joint
+is disabled, on E-stop, or when communication is lost, the PIO state machine
+halts immediately and steps that were queued but not yet output are not
+counted, so LinuxCNC's position matches the pulses the drivers received.
+
+The motor itself can still lose position in an abrupt stop: the drivers are
+disabled or the pulses stop mid-move, and the load's inertia can carry it
+past, or a driver can miss pulses as it is disabled.  **Re-home after an
+E-stop, a comms loss, or a joint disable that happened during motion.**
+
+### PIO blocks shared with QEI
+
+On the Ethernet build, `PIO Stepgen` joints 1–4 use PIO0.  A 5th or later
+`PIO Stepgen` takes PIO2 (then PIO1); the QEI program needs a whole PIO block,
+so that block can no longer hold encoders.  Modules are created in config
+order, so **list QEI modules before a 5th+ `PIO Stepgen`**; the boot log
+reports which block each module got and any that could not be created.
 
 ## Encoders with inverted index (RP23-PP2-E)
 

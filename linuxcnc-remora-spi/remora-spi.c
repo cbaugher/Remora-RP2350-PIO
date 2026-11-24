@@ -1066,6 +1066,13 @@ void spi_read(void *arg, long period)
 		accum_diff = count[i] - old_count[i];
 
 		// spike filter
+		// Threshold: the larger of 250 counts and twice the steps this joint
+		// can make in one period (a PIO Stepgen at ~198 kHz makes ~200 per ms).
+		{
+			double jmax = (data->max_freq[i] > 0.0) ? data->max_freq[i] : PRU_base_freq / 2.0;
+			int jM = (int)(2.0 * jmax * (double)period * 1e-9);
+			M = jM > 250 ? jM : 250;
+		}
 		if (abs(count[i] - old_count[i]) > M && filter_count[i] < n)
 		{
 			// recent big change: hold previous value

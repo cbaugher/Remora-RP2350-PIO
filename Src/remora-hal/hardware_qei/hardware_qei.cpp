@@ -9,17 +9,33 @@
 
 namespace {
 
-// Per-PIO-block bookkeeping for the encoder program.
+// Per-PIO-block bookkeeping for the encoder program.  The GPIO window is
+// read from the hardware each time (a PIO Stepgen may have set it).
 struct EncoderPioBlock {
     PIO  pio;
     bool programLoaded;
-    int  gpioBase;      // -1 until the first encoder fixes the window
 };
 
 EncoderPioBlock s_blocks[] = {
-    { pio1, false, -1 },
-    { pio2, false, -1 },
+    { pio1, false },
+    { pio2, false },
 };
+
+uint blockBase(PIO pio) {
+#if NUM_BANK0_GPIOS > 32
+    return pio_get_gpio_base(pio);
+#else
+    (void)pio;
+    return 0;
+#endif
+}
+
+bool blockIsEmpty(PIO pio) {
+    for (uint i = 0; i < NUM_PIO_STATE_MACHINES; i++) {
+        if (pio_sm_is_claimed(pio, i)) return false;
+    }
+    return true;
+}
 
 void applyPull(int gpio, int modifier) {
     if (modifier == PULLUP || modifier == OPENDRAIN) {
@@ -46,15 +62,28 @@ Hardware_QEI::Hardware_QEI(bool hasIndex, int modifier,
 bool Hardware_QEI::claimStateMachine() {
 #ifdef HAS_QUADRATURE_ENCODER_PIO_H
     for (auto& block : s_blocks) {
-        // The window this encoder needs: GPIO0-31 if possible, else GPIO16-47.
-        int neededBase = (chBPin <= 31) ? 0 : 16;
-        if (block.gpioBase >= 0 && block.gpioBase != neededBase) {
-            // Block already serves the other window.  A pin pair inside
-            // 16..31 fits either window.
-            if (!(chAPin >= block.gpioBase && chBPin <= block.gpioBase + 31)) {
-                continue;
+        // Does the pair fit the block's current GPIO window (0-31 or 16-47)?
+        uint base = blockBase(block.pio);
+        bool fits = chAPin >= (int)base && chBPin <= (int)base + 31;
+
+#if NUM_BANK0_GPIOS > 32
+        if (!fits && !block.programLoaded && blockIsEmpty(block.pio)) {
+            // Untouched block: move its window to suit this pair.
+            uint wanted = (chBPin > 31) ? 16u : 0u;
+            if (chAPin >= (int)wanted && chBPin <= (int)wanted + 31 &&
+                pio_set_gpio_base(block.pio, wanted) == PICO_OK) {
+                fits = true;
             }
-            neededBase = block.gpioBase;
+        }
+#endif
+        if (!fits) {
+            continue;
+        }
+
+        // The program uses .origin 0 and most of the instruction memory: it
+        // only fits a block that nothing else has loaded a program into.
+        if (!block.programLoaded && !pio_can_add_program(block.pio, &quadrature_encoder_program)) {
+            continue;
         }
 
         int sm = pio_claim_unused_sm(block.pio, false);
@@ -63,15 +92,10 @@ bool Hardware_QEI::claimStateMachine() {
         }
 
         if (!block.programLoaded) {
-            if (block.gpioBase < 0) {
-                pio_set_gpio_base(block.pio, (uint)neededBase);
-                block.gpioBase = neededBase;
-            }
-            if (!pio_can_add_program(block.pio, &quadrature_encoder_program)) {
+            if (pio_add_program(block.pio, &quadrature_encoder_program) < 0) {
                 pio_sm_unclaim(block.pio, (uint)sm);
                 continue;
             }
-            pio_add_program(block.pio, &quadrature_encoder_program);
             block.programLoaded = true;
         }
 
@@ -93,8 +117,9 @@ void Hardware_QEI::init() {
         return;
     }
     if (!claimStateMachine()) {
-        printf("Hardware_QEI: no free PIO state machine for GP%d/GP%d (max 8 encoders; "
-               "pins must fit one PIO GPIO window)\n", chAPin, chBPin);
+        printf("Hardware_QEI: no free PIO state machine for GP%d/GP%d (max 8 encoders on PIO1/PIO2; "
+               "pins must fit the block's GPIO window; a 5th+ PIO Stepgen listed before the "
+               "QEIs takes a block — list QEI modules first)\n", chAPin, chBPin);
         return;
     }
 

@@ -1,6 +1,7 @@
 #include "hardware_stepgen.h"
 #include "hardware/clocks.h"
 #include "hardware/gpio.h"
+#include "hardware/sync.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -31,7 +32,6 @@ uint blockBase(PIO pio) {
 }
 
 bool blockIsEmpty(PIO pio) {
-    // No program loaded and no state machine claimed: GPIO base can change.
     for (uint i = 0; i < NUM_PIO_STATE_MACHINES; i++) {
         if (pio_sm_is_claimed(pio, i)) return false;
     }
@@ -49,34 +49,26 @@ Hardware_Stepgen::Hardware_Stepgen(int stepGpio_, int dirGpio_, uint32_t stepLen
                                    bool invertStep, bool invertDir)
     : pio(nullptr), sm(-1), offset(0),
       stepGpio(stepGpio_), dirGpio(dirGpio_), initialised(false),
-      highWait(0), minLowWait(0), dirSetupWait(0), dirHoldWait(0),
-      burstCycles(0), lastDir(-1)
+      highWait(0), cyclesPerUs(0), startUs(0), overruns(0)
 {
     if (stepGpio < 0 || dirGpio < 0 || servoFreq == 0) {
         printf("Hardware_Stepgen: invalid pins or servo frequency\n");
         return;
     }
 
+    uint32_t clk = clock_get_hz(clk_sys);
+    if (clk % 1000000u != 0) {
+        printf("Hardware_Stepgen: clk_sys %lu Hz is not a whole number of MHz\n", (unsigned long)clk);
+        return;
+    }
+    cyclesPerUs = clk / 1000000u;
+
     // STEP high = H + 2 cycles  →  H = cycles(step length) - 2
     uint32_t highCycles = nsToCycles(stepLengthNs);
     if (highCycles < 4) highCycles = 4;
     highWait = highCycles - 2;
 
-    // STEP low ≥ STEP high:  L + 3 ≥ H + 2
-    minLowWait = highWait;
-
-    // DIR setup: DIR → STEP = L + 6 cycles
-    uint32_t setupCycles = nsToCycles(dirSetupNs);
-    dirSetupWait = setupCycles > 6 ? setupCycles - 6 : 0;
-    if (dirSetupWait < minLowWait) dirSetupWait = minLowWait;
-
-    // DIR hold before a reversal: delay command ≈ L + 3 cycles after the
-    // last falling edge (same time as the setup).
-    dirHoldWait = setupCycles > 3 ? setupCycles - 3 : 0;
-
-    // Spread each burst over 99.5% of the servo period so a burst always
-    // finishes before the next one starts (servo timing jitter).
-    burstCycles = (uint32_t)(((uint64_t)clock_get_hz(clk_sys) * 995u) / (1000u * servoFreq));
+    timeline.configure(clk, servoFreq, highWait, nsToCycles(dirSetupNs));
 
     if (!claim()) {
         printf("Hardware_Stepgen: no free PIO state machine for STEP GP%d / DIR GP%d\n",
@@ -95,20 +87,17 @@ Hardware_Stepgen::Hardware_Stepgen(int stepGpio_, int dirGpio_, uint32_t stepLen
     sm_config_set_sideset_pins(&c, stepGpio);
     sm_config_set_out_pins(&c, dirGpio, 1);
     sm_config_set_out_shift(&c, true, false, 32);   // shift right: bit 0 first, no autopull
-    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);  // 8-word TX FIFO = 4 commands
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);  // 8-word TX FIFO
     sm_config_set_clkdiv(&c, 1.0f);
 
-    pio_sm_init(pio, sm, offset + stepgen_offset_start, &c);
-    pio_sm_set_pins_with_mask64(pio, sm, 0, (1ull << stepGpio));   // STEP low
+    pio_sm_init(pio, sm, offset + stepgen_offset_start, &c);   // leaves the SM disabled
+    pio_sm_set_pins_with_mask64(pio, sm, 0, (1ull << stepGpio) | (1ull << dirGpio));
     loadIsr();
-    pio_sm_set_enabled(pio, sm, true);
 
     initialised = true;
-    printf("Hardware_Stepgen: PIO%u SM%d STEP GP%d DIR GP%d, step %lu cycles, "
-           "dir setup %lu cycles, max %lu steps/servo period\n",
+    printf("Hardware_Stepgen: PIO%u SM%d STEP GP%d DIR GP%d, step %lu cycles, max %lu steps/s\n",
            pio_get_index(pio), sm, stepGpio, dirGpio,
-           (unsigned long)(highWait + 2), (unsigned long)(dirSetupWait + 6),
-           (unsigned long)maxStepsPerPeriod());
+           (unsigned long)(highWait + 2), (unsigned long)timeline.maxRate());
 }
 
 bool Hardware_Stepgen::claim() {
@@ -116,34 +105,42 @@ bool Hardware_Stepgen::claim() {
     int hi = stepGpio < dirGpio ? dirGpio : stepGpio;
 
     for (auto& block : s_blocks) {
+        // Read the block's real window: another module may have set it.
         uint base = blockBase(block.pio);
         bool fits = lo >= (int)base && hi <= (int)base + 31;
 
         if (!fits) {
 #if NUM_BANK0_GPIOS > 32
-            // Move an untouched block to the 16-47 window if that fits.
-            if (block.offset < 0 && blockIsEmpty(block.pio) && lo >= 16 && hi <= 47) {
-                pio_set_gpio_base(block.pio, 16);
+            // Only an untouched block can move to the 16-47 window.
+            if (block.offset < 0 && blockIsEmpty(block.pio) && lo >= 16 && hi <= 47 &&
+                pio_set_gpio_base(block.pio, 16) == PICO_OK) {
                 fits = true;
             }
 #endif
             if (!fits) continue;
         }
 
+        if (block.offset < 0 && !pio_can_add_program(block.pio, &stepgen_program)) {
+            continue;
+        }
         int s = pio_claim_unused_sm(block.pio, false);
         if (s < 0) continue;
 
         if (block.offset < 0) {
-            if (!pio_can_add_program(block.pio, &stepgen_program)) {
+            block.offset = pio_add_program(block.pio, &stepgen_program);
+            if (block.offset < 0) {
                 pio_sm_unclaim(block.pio, (uint)s);
                 continue;
             }
-            block.offset = (int)pio_add_program(block.pio, &stepgen_program);
         }
 
         pio = block.pio;
         sm = s;
         offset = (uint)block.offset;
+        if (pio != pio0) {
+            printf("Hardware_Stepgen: using PIO%u — that block can no longer hold the QEI "
+                   "program (list QEI modules before a 5th+ PIO Stepgen)\n", pio_get_index(pio));
+        }
         return true;
     }
     return false;
@@ -156,53 +153,83 @@ void Hardware_Stepgen::loadIsr() {
     pio_sm_exec(pio, (uint)sm, pio_encode_mov(pio_isr, pio_osr));
 }
 
-uint32_t Hardware_Stepgen::maxStepsPerPeriod() const {
-    uint32_t minPeriod = minLowWait + highWait + 5;
-    return minPeriod ? burstCycles / minPeriod : 0;
+int64_t Hardware_Stepgen::nowCycles() const {
+    return (int64_t)(time_us_64() - startUs) * cyclesPerUs;
 }
 
-bool Hardware_Stepgen::queue(int32_t steps) {
-    if (!initialised) return false;
-    if (steps == 0) return true;
-
-    uint32_t n = (uint32_t)(steps < 0 ? -(int64_t)steps : steps);
-    int dir = steps > 0 ? 1 : 0;
-    bool reversal = (lastDir >= 0 && dir != lastDir);
-    bool firstMove = (lastDir < 0);
-
-    uint words = reversal ? 4u : 2u;
-    // Joined TX FIFO holds 8 words.
-    if (8u - pio_sm_get_tx_fifo_level(pio, (uint)sm) < words) {
+bool Hardware_Stepgen::push(const StepTimeline::Command& cmd) {
+    // Joined TX FIFO holds 8 words.  A running command has taken all its
+    // words, so at most the next window's command (3) plus this one (3) are queued.
+    if (8u - pio_sm_get_tx_fifo_level(pio, (uint)sm) < 3u) {
         return false;
     }
-
-    if (reversal) {
-        // Hold the old DIR for the dir-setup time after the last step.
-        pio_sm_put(pio, (uint)sm, (uint32_t)lastDir);    // N = 0, old DIR
-        pio_sm_put(pio, (uint)sm, dirHoldWait);
-    }
-
-    // Spread n steps over the burst: period P = burstCycles / n,
-    // L = P - H - 5 (see stepgen.pio).
-    uint32_t period = burstCycles / n;
-    uint32_t low = period > highWait + 5 ? period - highWait - 5 : 0;
-    if (low < minLowWait) low = minLowWait;
-    if ((reversal || firstMove) && low < dirSetupWait) low = dirSetupWait;
-
-    pio_sm_put(pio, (uint)sm, (n << 1) | (uint32_t)dir);
-    pio_sm_put(pio, (uint)sm, low);
-    lastDir = dir;
+    pio_sm_put(pio, (uint)sm, cmd.a);
+    pio_sm_put(pio, (uint)sm, cmd.c);
+    pio_sm_put(pio, (uint)sm, cmd.f);
     return true;
 }
 
-void Hardware_Stepgen::stop() {
+void Hardware_Stepgen::run(int32_t freq) {
     if (!initialised) return;
+
+    if (timeline.isRunning()) {
+        // TXSTALL: the SM found the FIFO empty, i.e. the servo thread fell a
+        // whole period behind.  Everything queued has been output; restart.
+        uint32_t stallBit = 1u << (PIO_FDEBUG_TXSTALL_LSB + (uint)sm);
+        if (pio->fdebug & stallBit) {
+            overruns++;
+            haltAndPark();
+            timeline.reset(timeline.queuedTotal());
+        }
+    }
+
+    if (!timeline.isRunning()) {
+        // Pre-roll with the SM halted so all three words are in place, then
+        // start it: timeline cycle 0 = now.
+        StepTimeline::Command pre = timeline.start();
+        push(pre);
+        uint32_t irq = save_and_disable_interrupts();
+        startUs = time_us_64();
+        pio_sm_set_enabled(pio, (uint)sm, true);
+        restore_interrupts(irq);
+        pio->fdebug = 1u << (PIO_FDEBUG_TXSTALL_LSB + (uint)sm);
+    }
+
+    StepTimeline::Command cmd;
+    if (!timeline.plan(freq, cmd) || !push(cmd)) {
+        // Cannot happen with one command per period; if it does, the SM runs
+        // dry and the stall check above restarts cleanly next period.
+        overruns++;
+    }
+}
+
+int64_t Hardware_Stepgen::executedSteps() {
+    if (!initialised || !timeline.isRunning()) {
+        return timeline.queuedTotal();      // halted: base count only
+    }
+    return timeline.executed(nowCycles());
+}
+
+void Hardware_Stepgen::haltAndPark() {
     pio_sm_set_enabled(pio, (uint)sm, false);
     pio_sm_clear_fifos(pio, (uint)sm);
     pio_sm_restart(pio, (uint)sm);
     pio_sm_set_pins_with_mask64(pio, (uint)sm, 0, (1ull << stepGpio));  // STEP low
     pio_sm_exec(pio, (uint)sm, pio_encode_jmp(offset + stepgen_offset_start));
     loadIsr();
-    pio_sm_set_enabled(pio, (uint)sm, true);
-    lastDir = -1;
+}
+
+void Hardware_Stepgen::stop() {
+    if (!initialised || !timeline.isRunning()) return;
+
+    // Halt first, then count up to the halt instant: steps queued but not
+    // yet output are dropped from the feedback.
+    uint32_t irq = save_and_disable_interrupts();
+    pio_sm_set_enabled(pio, (uint)sm, false);
+    int64_t haltCycles = nowCycles();
+    restore_interrupts(irq);
+
+    int64_t done = timeline.executed(haltCycles);
+    haltAndPark();
+    timeline.reset(done);
 }

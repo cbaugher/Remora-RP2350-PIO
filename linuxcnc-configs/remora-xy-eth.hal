@@ -25,6 +25,9 @@
 # from the RP2350.  This drives emc-enable-in so LinuxCNC can leave e-stop.
 
     setp remora.enable 1
+    # RP23-PP2-E default config: joints 0-3 are "PIO Stepgen".  Set
+    # remora.joint.N.max-freq 198000 for every PIO Stepgen joint (0 and 1 below;
+    # add 2 and 3 if used).  Re-home after an E-stop or comms loss during motion.
     # remora.reset needs a rising edge to bootstrap the first PRU_READ.
     # Wire it to user-request-enable so every F1 press (estop-exit request)
     # retriggers the connection — required if the first attempt times out.
@@ -50,6 +53,9 @@
     setp remora.joint.0.pgain       [JOINT_0]P_GAIN
     setp remora.joint.0.ff1gain     [JOINT_0]FF1_GAIN
     setp remora.joint.0.deadband    [JOINT_0]DEADBAND
+    # RP23-PP2-E: joint 0 is a "PIO Stepgen" (2.5 us step) -> up to ~198 kHz.
+    # Without this the limit is PRU_base_freq / 2 (software Stepgen, 20 kHz).
+    setp remora.joint.0.max-freq    198000
 
     net xpos-cmd    <= joint.0.motor-pos-cmd    => remora.joint.0.pos-cmd
     net j0pos-fb    <= remora.joint.0.pos-fb    => joint.0.motor-pos-fb
@@ -62,6 +68,9 @@
     setp remora.joint.1.pgain       [JOINT_1]P_GAIN
     setp remora.joint.1.ff1gain     [JOINT_1]FF1_GAIN
     setp remora.joint.1.deadband    [JOINT_1]DEADBAND
+    # RP23-PP2-E: joint 1 is a "PIO Stepgen" (2.5 us step) -> up to ~198 kHz.
+    # Without this the limit is PRU_base_freq / 2 (software Stepgen, 20 kHz).
+    setp remora.joint.1.max-freq    198000
 
     net j1pos-cmd   <= joint.1.motor-pos-cmd    => remora.joint.1.pos-cmd
     net j1pos-fb    <= remora.joint.1.pos-fb    => joint.1.motor-pos-fb

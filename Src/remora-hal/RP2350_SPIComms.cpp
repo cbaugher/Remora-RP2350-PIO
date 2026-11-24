@@ -134,10 +134,10 @@ void RP2350_SPIComms::init() {
 
     gpio_init(gpioClk);
     gpio_set_dir(gpioClk, GPIO_IN);
-    // No internal pull on SCK: the RasPiCNC boards have an external pull-up
-    // (RP23-SV-P R35, 47k), which an internal pull-down would fight
-    // (mid-rail when undriven).  CS is high whenever SCK is undriven, and the
-    // PIO waits on CS, so SCK's idle level does not matter.
+    // No internal pull on SCK: the RP23-SV-P has an external 47k on SCK
+    // (R35; pull-down since rev 7, pull-up before), and an internal pull
+    // must not fight it.  CS is high whenever SCK is undriven, and the PIO
+    // waits on CS, so SCK's idle level does not matter.
     gpio_disable_pulls(gpioClk);
 
     gpio_init(gpioCs);

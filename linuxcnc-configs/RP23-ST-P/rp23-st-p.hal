@@ -1,0 +1,233 @@
+# RasPiCNC RP23-ST-P stepper board — LinuxCNC 2.9 HAL
+#
+# Board firmware: remora_rp23_st_p.uf2 with boards/RP23-ST-P/config.txt.
+# Host component: remora-spi (linuxcnc-remora-spi/, install with halcompile).
+#
+# Board slots (must match config.txt):
+#   joint.0-3 X Y Z A  PIO Stepgen (2.5 us step, 5 us DIR setup, ~198 kHz)
+#   joint.4   B        software Stepgen (25 us step, 20 kHz)
+#   EN pins (J1-J5 pin 3) are low while the joint is enabled.
+#   SP.0  spindle PWM (0-10 V on J402 and PWM on J401.1)
+#   encoder.0 spindle   encoder.1 MPG
+#   output.00 spindle FWD (J401)   output.01 spindle REV (J401)
+#   input.00 E-stop   input.01-04 AUX1-4   input.05 axis fault
+#   input.06-10 X Y Z A B limit   input.11 hold   input.12 start
+#   input.13 coolant button
+#   Inputs are true while the opto is on (current flowing).
+# Pi GPIO outputs (hal_gpio): 17 drive enable, 18 coolant, 12 AUX1,
+#   13 AUX2, 4 AUX3, 27 AUX4, 23 AUX5, 22 isolated dry contact (J314).
+
+# ---------------------------------------------------------------------------
+# Components
+# ---------------------------------------------------------------------------
+
+loadrt [KINS]KINEMATICS
+loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_spindles=[TRAJ]SPINDLES num_dio=8 num_aio=4
+
+# ~12 MHz SPI.  SPI_clk_div: Pi 4 (pin the core clock with core_freq_min).
+# SPI_freq: Pi 5.  PRU_base_freq must match the board's Base thread (40 kHz).
+loadrt remora-spi SPI_clk_div=42 SPI_freq=12500000 PRU_base_freq=40000
+
+loadrt hal_gpio outputs=GPIO17,GPIO18,GPIO12,GPIO13,GPIO4,GPIO27,GPIO23,GPIO22
+
+loadrt scale names=dac.s
+loadrt not names=spi_down
+loadrt and2 names=pru_reset_req,estop_chain
+loadrt toggle2nist names=coolant_toggle
+
+# ---------------------------------------------------------------------------
+# Servo thread
+# ---------------------------------------------------------------------------
+
+addf remora.read            servo-thread
+addf motion-command-handler servo-thread
+addf motion-controller      servo-thread
+addf dac.s                  servo-thread
+addf spi_down               servo-thread
+addf pru_reset_req          servo-thread
+addf estop_chain            servo-thread
+addf coolant_toggle         servo-thread
+addf remora.update-freq     servo-thread
+addf remora.write           servo-thread
+addf hal_gpio.write         servo-thread
+
+# ---------------------------------------------------------------------------
+# Comms, E-stop, board reset
+# ---------------------------------------------------------------------------
+
+net user-enable-out     <= iocontrol.0.user-enable-out      => remora.SPI-enable
+net user-request-enable <= iocontrol.0.user-request-enable  => remora.SPI-reset
+
+# E-stop loop: normally closed, opto ON while the loop is closed.
+net spi-status          <= remora.SPI-status    => estop_chain.in0 spi_down.in
+net estop-loop-ok       <= remora.input.00      => estop_chain.in1
+net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
+
+# Board outputs (step/dir/EN via the '541 OE, spindle PWM, FWD/REV) leave
+# their safe state only while the machine is on.
+net machine-on          <= motion.motion-enabled => remora.board-enable
+
+# Board reboot (Pi GPIO25 -> GP15): E-stop reset while comms are down.
+# Re-home afterwards (step counts restart).
+net spi-down            <= spi_down.out          => pru_reset_req.in0
+net user-request-enable                          => pru_reset_req.in1
+net pru-reset           <= pru_reset_req.out     => remora.PRU-reset
+
+# Drive enable output (Pi GPIO17, J302) follows machine on.
+net machine-on                                   => hal_gpio.GPIO17-out
+
+# Axis fault (input.05): all drive alarms on one isolated input.
+# Mode 1 (default, alarms normally open in parallel): input ON = fault.
+# Mode 2 (alarms normally closed in series): use remora.input.05.not.
+net axis-fault          <= remora.input.05
+net axis-fault          => joint.0.amp-fault-in joint.1.amp-fault-in joint.2.amp-fault-in
+net axis-fault          => joint.3.amp-fault-in joint.4.amp-fault-in
+
+# ---------------------------------------------------------------------------
+# Joints (Remora stepgen, position mode)
+# max-freq: 198000 for the PIO joints 0-3; joint 4 keeps the software
+# default (PRU_base_freq / 2 = 20 kHz).  Re-home after an E-stop, comms loss
+# or joint disable during motion.
+# Limits are normally closed (opto ON = OK): the .not pin is "tripped".
+# An unwired limit input therefore reads tripped: wire it or remove its net.
+# Each limit is also the home switch.
+# ---------------------------------------------------------------------------
+
+# Joint 0 (X)
+setp remora.joint.0.scale       [JOINT_0]SCALE
+setp remora.joint.0.maxaccel    [JOINT_0]STEPGEN_MAXACCEL
+setp remora.joint.0.pgain       [JOINT_0]P_GAIN
+setp remora.joint.0.ff1gain     [JOINT_0]FF1_GAIN
+setp remora.joint.0.deadband    [JOINT_0]DEADBAND
+setp remora.joint.0.max-freq    198000
+net x-pos-cmd   <= joint.0.motor-pos-cmd    => remora.joint.0.pos-cmd
+net x-pos-fb    <= remora.joint.0.pos-fb    => joint.0.motor-pos-fb
+net x-enable    <= joint.0.amp-enable-out   => remora.joint.0.enable
+net x-limit     <= remora.input.06.not
+net x-limit     => joint.0.neg-lim-sw-in joint.0.pos-lim-sw-in joint.0.home-sw-in
+
+# Joint 1 (Y)
+setp remora.joint.1.scale       [JOINT_1]SCALE
+setp remora.joint.1.maxaccel    [JOINT_1]STEPGEN_MAXACCEL
+setp remora.joint.1.pgain       [JOINT_1]P_GAIN
+setp remora.joint.1.ff1gain     [JOINT_1]FF1_GAIN
+setp remora.joint.1.deadband    [JOINT_1]DEADBAND
+setp remora.joint.1.max-freq    198000
+net y-pos-cmd   <= joint.1.motor-pos-cmd    => remora.joint.1.pos-cmd
+net y-pos-fb    <= remora.joint.1.pos-fb    => joint.1.motor-pos-fb
+net y-enable    <= joint.1.amp-enable-out   => remora.joint.1.enable
+net y-limit     <= remora.input.07.not
+net y-limit     => joint.1.neg-lim-sw-in joint.1.pos-lim-sw-in joint.1.home-sw-in
+
+# Joint 2 (Z)
+setp remora.joint.2.scale       [JOINT_2]SCALE
+setp remora.joint.2.maxaccel    [JOINT_2]STEPGEN_MAXACCEL
+setp remora.joint.2.pgain       [JOINT_2]P_GAIN
+setp remora.joint.2.ff1gain     [JOINT_2]FF1_GAIN
+setp remora.joint.2.deadband    [JOINT_2]DEADBAND
+setp remora.joint.2.max-freq    198000
+net z-pos-cmd   <= joint.2.motor-pos-cmd    => remora.joint.2.pos-cmd
+net z-pos-fb    <= remora.joint.2.pos-fb    => joint.2.motor-pos-fb
+net z-enable    <= joint.2.amp-enable-out   => remora.joint.2.enable
+net z-limit     <= remora.input.08.not
+net z-limit     => joint.2.neg-lim-sw-in joint.2.pos-lim-sw-in joint.2.home-sw-in
+
+# Joint 3 (A)
+setp remora.joint.3.scale       [JOINT_3]SCALE
+setp remora.joint.3.maxaccel    [JOINT_3]STEPGEN_MAXACCEL
+setp remora.joint.3.pgain       [JOINT_3]P_GAIN
+setp remora.joint.3.ff1gain     [JOINT_3]FF1_GAIN
+setp remora.joint.3.deadband    [JOINT_3]DEADBAND
+setp remora.joint.3.max-freq    198000
+net a-pos-cmd   <= joint.3.motor-pos-cmd    => remora.joint.3.pos-cmd
+net a-pos-fb    <= remora.joint.3.pos-fb    => joint.3.motor-pos-fb
+net a-enable    <= joint.3.amp-enable-out   => remora.joint.3.enable
+# Rotary: limit input not used by default.
+#net a-limit     <= remora.input.09.not
+#net a-limit     => joint.3.neg-lim-sw-in joint.3.pos-lim-sw-in joint.3.home-sw-in
+
+# Joint 4 (B) — software stepgen, 20 kHz max
+setp remora.joint.4.scale       [JOINT_4]SCALE
+setp remora.joint.4.maxaccel    [JOINT_4]STEPGEN_MAXACCEL
+setp remora.joint.4.pgain       [JOINT_4]P_GAIN
+setp remora.joint.4.ff1gain     [JOINT_4]FF1_GAIN
+setp remora.joint.4.deadband    [JOINT_4]DEADBAND
+net b-pos-cmd   <= joint.4.motor-pos-cmd    => remora.joint.4.pos-cmd
+net b-pos-fb    <= remora.joint.4.pos-fb    => joint.4.motor-pos-fb
+net b-enable    <= joint.4.amp-enable-out   => remora.joint.4.enable
+#net b-limit     <= remora.input.10.not
+#net b-limit     => joint.4.neg-lim-sw-in joint.4.pos-lim-sw-in joint.4.home-sw-in
+
+# ---------------------------------------------------------------------------
+# Spindle: PWM / 0-10 V speed (SP.0), FWD/REV (J401), encoder (encoder.0)
+#   duty % = rpm * [SPINDLE_0]DUTY_PER_RPM = 100 / MAX_RPM at full speed.
+#   J403 fitted = 0-5 V, open = 0-10 V.  Calibrate against the VFD display.
+# ---------------------------------------------------------------------------
+
+setp dac.s.gain              [SPINDLE_0]DUTY_PER_RPM
+setp dac.s.offset            0
+net spindle-rpm-abs <= spindle.0.speed-out-abs      => dac.s.in
+net spindle-duty    <= dac.s.out                    => remora.SP.0
+net spindle-fwd     <= spindle.0.forward            => remora.output.00
+net spindle-rev     <= spindle.0.reverse            => remora.output.01
+
+setp remora.encoder.0.scale  [SPINDLE_0]ENCODER_SCALE
+net spindle-revs    <= remora.encoder.0.position    => spindle.0.revs
+net spindle-rps     <= remora.encoder.0.velocity    => spindle.0.speed-in
+net spindle-index   <=> spindle.0.index-enable
+net spindle-index   <=> remora.encoder.0.index-enable
+setp spindle.0.at-speed 1
+
+# ---------------------------------------------------------------------------
+# Coolant and AUX outputs (Pi GPIO)
+# ---------------------------------------------------------------------------
+
+net coolant-flood   <= iocontrol.0.coolant-flood    => hal_gpio.GPIO18-out
+
+# AUX1-5 and the isolated dry contact follow M64/M65 P0-P5.
+# AUX3 (GPIO4) has a pull-up while the Pi boots: may switch on briefly.
+net aux-out-1       <= motion.digital-out-00        => hal_gpio.GPIO12-out
+net aux-out-2       <= motion.digital-out-01        => hal_gpio.GPIO13-out
+net aux-out-3       <= motion.digital-out-02        => hal_gpio.GPIO4-out
+net aux-out-4       <= motion.digital-out-03        => hal_gpio.GPIO27-out
+net aux-out-5       <= motion.digital-out-04        => hal_gpio.GPIO23-out
+net iso-contact     <= motion.digital-out-05        => hal_gpio.GPIO22-out
+
+# ---------------------------------------------------------------------------
+# Buttons (halui), all normally open, opto ON while pressed
+# ---------------------------------------------------------------------------
+
+net hold-button     <= remora.input.11              => halui.program.pause
+net start-button    <= remora.input.12              => halui.program.run halui.program.resume
+
+net coolant-button  <= remora.input.13              => coolant_toggle.in
+net coolant-is-on   <= halui.flood.is-on            => coolant_toggle.is-on
+net coolant-on      <= coolant_toggle.on            => halui.flood.on
+net coolant-off     <= coolant_toggle.off           => halui.flood.off
+
+# AUX1-4 inputs (remora.input.01-04) are free; e.g. a probe:
+#   net probe-in <= remora.input.01 => motion.probe-input
+
+# ---------------------------------------------------------------------------
+# MPG (encoder.1): jogs the selected axis (drive mpg-sel-x ... high).
+# ---------------------------------------------------------------------------
+
+net mpg-counts      <= remora.encoder.1.count
+net mpg-counts      => axis.x.jog-counts axis.y.jog-counts axis.z.jog-counts
+net mpg-counts      => axis.a.jog-counts axis.b.jog-counts
+
+setp axis.x.jog-scale [MPG]SCALE
+setp axis.y.jog-scale [MPG]SCALE
+setp axis.z.jog-scale [MPG]SCALE
+setp axis.a.jog-scale [MPG]ANGULAR_SCALE
+setp axis.b.jog-scale [MPG]ANGULAR_SCALE
+
+net mpg-sel-x       => axis.x.jog-enable
+net mpg-sel-y       => axis.y.jog-enable
+net mpg-sel-z       => axis.z.jog-enable
+net mpg-sel-a       => axis.a.jog-enable
+net mpg-sel-b       => axis.b.jog-enable
+# Example selector on AUX2-4 (X/Y/Z):
+#   net mpg-sel-x <= remora.input.02
+#   net mpg-sel-y <= remora.input.03
+#   net mpg-sel-z <= remora.input.04

@@ -28,6 +28,7 @@ import sys
 FLASH_MB = {
     "waveshare-rp2350-plus": 4,
     "RP23-SV-P": 2,
+    "RP23-ST-P": 2,
     "RP23-PP2-E": 2,
 }
 

@@ -1,0 +1,319 @@
+# RasPiCNC RP23-SV-P servo board — LinuxCNC 2.9 HAL
+#
+# Board firmware: remora_rp23_sv_p.uf2 with boards/RP23-SV-P/config.txt.
+# Host component: remora-spi (linuxcnc-remora-spi/, install with halcompile).
+# Joints X Y Z A B are analog (+/-10 V) servos closed in LinuxCNC:
+#   joint.N.motor-pos-cmd -> pid -> volts -> PWM duty (scale) -> remora.SP.N
+#   remora.encoder.N.position -> pid feedback and joint.N.motor-pos-fb
+#
+# Board slots (must match config.txt):
+#   SP.0-4  X Y Z A B axis command (duty %, 50 = 0 V)   SP.5 spindle 0-10 V
+#   SP.6    isolated AUX PWM (J308)
+#   encoder.0-4 X Y Z A B   encoder.5 spindle   encoder.6 MPG
+#   output.00 spindle FWD (J308)   output.01 spindle REV (J308)
+#   input.00 E-stop   input.01-04 AUX1-4   input.05 axis fault
+#   input.06-10 X Y Z A B limit   input.11 hold   input.12 start
+#   input.13 coolant button
+#   Inputs are true while the opto is on (current flowing).
+# Pi GPIO outputs (hal_gpio): 17 drive enable, 18 coolant, 12 AUX1,
+#   13 AUX2, 26 AUX3, 27 AUX4, 23 AUX5, 22 isolated open collector (J309).
+
+# ---------------------------------------------------------------------------
+# Components
+# ---------------------------------------------------------------------------
+
+loadrt [KINS]KINEMATICS
+loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_spindles=[TRAJ]SPINDLES num_dio=8 num_aio=4
+
+# ~12 MHz SPI.  SPI_clk_div: Pi 4 (even divider of the core clock; pin the
+# core clock with core_freq_min in /boot/firmware/config.txt).  SPI_freq: Pi 5.
+loadrt remora-spi SPI_clk_div=42 SPI_freq=12500000 PRU_base_freq=40000
+
+# Pi-driven isolated outputs.  Line names as shown by gpioinfo.
+loadrt hal_gpio outputs=GPIO17,GPIO18,GPIO12,GPIO13,GPIO26,GPIO27,GPIO23,GPIO22
+
+loadrt pid names=pid.x,pid.y,pid.z,pid.a,pid.b
+loadrt scale names=dac.x,dac.y,dac.z,dac.a,dac.b,dac.s
+loadrt not names=spi_down
+loadrt and2 names=pru_reset_req,estop_chain
+loadrt toggle2nist names=coolant_toggle
+
+# ---------------------------------------------------------------------------
+# Servo thread (order matters: read, motion, PID, scaling, write)
+# ---------------------------------------------------------------------------
+
+addf remora.read            servo-thread
+addf motion-command-handler servo-thread
+addf motion-controller      servo-thread
+addf pid.x.do-pid-calcs     servo-thread
+addf pid.y.do-pid-calcs     servo-thread
+addf pid.z.do-pid-calcs     servo-thread
+addf pid.a.do-pid-calcs     servo-thread
+addf pid.b.do-pid-calcs     servo-thread
+addf dac.x                  servo-thread
+addf dac.y                  servo-thread
+addf dac.z                  servo-thread
+addf dac.a                  servo-thread
+addf dac.b                  servo-thread
+addf dac.s                  servo-thread
+addf spi_down               servo-thread
+addf pru_reset_req          servo-thread
+addf estop_chain            servo-thread
+addf coolant_toggle         servo-thread
+addf remora.update-freq     servo-thread
+addf remora.write           servo-thread
+addf hal_gpio.write         servo-thread
+
+# ---------------------------------------------------------------------------
+# Comms, E-stop, board reset
+# ---------------------------------------------------------------------------
+
+net user-enable-out     <= iocontrol.0.user-enable-out      => remora.SPI-enable
+net user-request-enable <= iocontrol.0.user-request-enable  => remora.SPI-reset
+
+# E-stop loop: normally closed, wired so the input opto is ON while the
+# loop is closed.  LinuxCNC can leave E-stop only while comms are up AND the
+# loop is closed.
+net spi-status          <= remora.SPI-status    => estop_chain.in0 spi_down.in
+net estop-loop-ok       <= remora.input.00      => estop_chain.in1
+net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
+
+# Board outputs (PWM, FWD/REV) leave their safe state only while the
+# machine is on.  Safe state: axis PWM 50 % (0 V), spindle/AUX 0 %.
+net machine-on          <= motion.motion-enabled => remora.board-enable
+
+# Board reboot (Pi GPIO25 -> GP15): pressing E-stop reset while comms are
+# down reboots the board.  Re-home afterwards (encoder counts restart).
+net spi-down            <= spi_down.out          => pru_reset_req.in0
+net user-request-enable                          => pru_reset_req.in1
+net pru-reset           <= pru_reset_req.out     => remora.PRU-reset
+
+# Drive enable (Pi GPIO17, J302) follows machine on.
+net machine-on                                   => hal_gpio.GPIO17-out
+
+# Axis fault (input.05): one input for all drive alarms.  As wired here the
+# input is ON during a fault (alarm outputs normally open, in parallel).
+# For normally closed alarms in series use remora.input.05.not instead.
+net axis-fault          <= remora.input.05
+net axis-fault          => joint.0.amp-fault-in joint.1.amp-fault-in joint.2.amp-fault-in
+net axis-fault          => joint.3.amp-fault-in joint.4.amp-fault-in
+
+# ---------------------------------------------------------------------------
+# Joints.  PID output is in volts (MAX_OUTPUT), scaled to duty:
+#   duty % = OUTPUT_OFFSET + volts * OUTPUT_SCALE
+# OUTPUT_SCALE = 50 / 10.6 = 4.717 %/V in +/-10 V mode (+/-5 V mode: 9.43).
+# Make it negative to reverse the drive direction.  OUTPUT_OFFSET is 50 %
+# plus the per-axis null (+/-2 %) measured with the drive disabled.
+# Limits are normally closed (opto ON = OK): the .not pin is "tripped".
+# An unwired limit input therefore reads tripped: wire it or remove its net.
+# Each limit is also the home switch; homing finishes on the encoder index.
+# ---------------------------------------------------------------------------
+
+# Joint 0 (X)
+setp remora.encoder.0.scale  [JOINT_0]ENCODER_SCALE
+setp pid.x.Pgain             [JOINT_0]P
+setp pid.x.Igain             [JOINT_0]I
+setp pid.x.Dgain             [JOINT_0]D
+setp pid.x.bias              [JOINT_0]BIAS
+setp pid.x.FF0               [JOINT_0]FF0
+setp pid.x.FF1               [JOINT_0]FF1
+setp pid.x.FF2               [JOINT_0]FF2
+setp pid.x.deadband          [JOINT_0]DEADBAND
+setp pid.x.maxoutput         [JOINT_0]MAX_OUTPUT
+setp pid.x.maxerror          [JOINT_0]MAX_ERROR
+setp dac.x.gain              [JOINT_0]OUTPUT_SCALE
+setp dac.x.offset            [JOINT_0]OUTPUT_OFFSET
+net x-pos-cmd       <= joint.0.motor-pos-cmd        => pid.x.command
+net x-vel-cmd       <= joint.0.vel-cmd              => pid.x.command-deriv
+net x-pos-fb        <= remora.encoder.0.position    => pid.x.feedback joint.0.motor-pos-fb
+net x-enable        <= joint.0.amp-enable-out       => pid.x.enable
+net x-index-enable  <=> joint.0.index-enable        => pid.x.index-enable
+net x-index-enable  <=> remora.encoder.0.index-enable
+net x-output        <= pid.x.output                 => dac.x.in
+net x-duty          <= dac.x.out                    => remora.SP.0
+net x-limit         <= remora.input.06.not
+net x-limit         => joint.0.neg-lim-sw-in joint.0.pos-lim-sw-in joint.0.home-sw-in
+
+# Joint 1 (Y)
+setp remora.encoder.1.scale  [JOINT_1]ENCODER_SCALE
+setp pid.y.Pgain             [JOINT_1]P
+setp pid.y.Igain             [JOINT_1]I
+setp pid.y.Dgain             [JOINT_1]D
+setp pid.y.bias              [JOINT_1]BIAS
+setp pid.y.FF0               [JOINT_1]FF0
+setp pid.y.FF1               [JOINT_1]FF1
+setp pid.y.FF2               [JOINT_1]FF2
+setp pid.y.deadband          [JOINT_1]DEADBAND
+setp pid.y.maxoutput         [JOINT_1]MAX_OUTPUT
+setp pid.y.maxerror          [JOINT_1]MAX_ERROR
+setp dac.y.gain              [JOINT_1]OUTPUT_SCALE
+setp dac.y.offset            [JOINT_1]OUTPUT_OFFSET
+net y-pos-cmd       <= joint.1.motor-pos-cmd        => pid.y.command
+net y-vel-cmd       <= joint.1.vel-cmd              => pid.y.command-deriv
+net y-pos-fb        <= remora.encoder.1.position    => pid.y.feedback joint.1.motor-pos-fb
+net y-enable        <= joint.1.amp-enable-out       => pid.y.enable
+net y-index-enable  <=> joint.1.index-enable        => pid.y.index-enable
+net y-index-enable  <=> remora.encoder.1.index-enable
+net y-output        <= pid.y.output                 => dac.y.in
+net y-duty          <= dac.y.out                    => remora.SP.1
+net y-limit         <= remora.input.07.not
+net y-limit         => joint.1.neg-lim-sw-in joint.1.pos-lim-sw-in joint.1.home-sw-in
+
+# Joint 2 (Z)
+setp remora.encoder.2.scale  [JOINT_2]ENCODER_SCALE
+setp pid.z.Pgain             [JOINT_2]P
+setp pid.z.Igain             [JOINT_2]I
+setp pid.z.Dgain             [JOINT_2]D
+setp pid.z.bias              [JOINT_2]BIAS
+setp pid.z.FF0               [JOINT_2]FF0
+setp pid.z.FF1               [JOINT_2]FF1
+setp pid.z.FF2               [JOINT_2]FF2
+setp pid.z.deadband          [JOINT_2]DEADBAND
+setp pid.z.maxoutput         [JOINT_2]MAX_OUTPUT
+setp pid.z.maxerror          [JOINT_2]MAX_ERROR
+setp dac.z.gain              [JOINT_2]OUTPUT_SCALE
+setp dac.z.offset            [JOINT_2]OUTPUT_OFFSET
+net z-pos-cmd       <= joint.2.motor-pos-cmd        => pid.z.command
+net z-vel-cmd       <= joint.2.vel-cmd              => pid.z.command-deriv
+net z-pos-fb        <= remora.encoder.2.position    => pid.z.feedback joint.2.motor-pos-fb
+net z-enable        <= joint.2.amp-enable-out       => pid.z.enable
+net z-index-enable  <=> joint.2.index-enable        => pid.z.index-enable
+net z-index-enable  <=> remora.encoder.2.index-enable
+net z-output        <= pid.z.output                 => dac.z.in
+net z-duty          <= dac.z.out                    => remora.SP.2
+net z-limit         <= remora.input.08.not
+net z-limit         => joint.2.neg-lim-sw-in joint.2.pos-lim-sw-in joint.2.home-sw-in
+
+# Joint 3 (A)
+setp remora.encoder.3.scale  [JOINT_3]ENCODER_SCALE
+setp pid.a.Pgain             [JOINT_3]P
+setp pid.a.Igain             [JOINT_3]I
+setp pid.a.Dgain             [JOINT_3]D
+setp pid.a.bias              [JOINT_3]BIAS
+setp pid.a.FF0               [JOINT_3]FF0
+setp pid.a.FF1               [JOINT_3]FF1
+setp pid.a.FF2               [JOINT_3]FF2
+setp pid.a.deadband          [JOINT_3]DEADBAND
+setp pid.a.maxoutput         [JOINT_3]MAX_OUTPUT
+setp pid.a.maxerror          [JOINT_3]MAX_ERROR
+setp dac.a.gain              [JOINT_3]OUTPUT_SCALE
+setp dac.a.offset            [JOINT_3]OUTPUT_OFFSET
+net a-pos-cmd       <= joint.3.motor-pos-cmd        => pid.a.command
+net a-vel-cmd       <= joint.3.vel-cmd              => pid.a.command-deriv
+net a-pos-fb        <= remora.encoder.3.position    => pid.a.feedback joint.3.motor-pos-fb
+net a-enable        <= joint.3.amp-enable-out       => pid.a.enable
+net a-index-enable  <=> joint.3.index-enable        => pid.a.index-enable
+net a-index-enable  <=> remora.encoder.3.index-enable
+net a-output        <= pid.a.output                 => dac.a.in
+net a-duty          <= dac.a.out                    => remora.SP.3
+# Rotary: limit input not used by default (an unwired NC input reads tripped).
+#net a-limit         <= remora.input.09.not
+#net a-limit         => joint.3.neg-lim-sw-in joint.3.pos-lim-sw-in joint.3.home-sw-in
+
+# Joint 4 (B)
+setp remora.encoder.4.scale  [JOINT_4]ENCODER_SCALE
+setp pid.b.Pgain             [JOINT_4]P
+setp pid.b.Igain             [JOINT_4]I
+setp pid.b.Dgain             [JOINT_4]D
+setp pid.b.bias              [JOINT_4]BIAS
+setp pid.b.FF0               [JOINT_4]FF0
+setp pid.b.FF1               [JOINT_4]FF1
+setp pid.b.FF2               [JOINT_4]FF2
+setp pid.b.deadband          [JOINT_4]DEADBAND
+setp pid.b.maxoutput         [JOINT_4]MAX_OUTPUT
+setp pid.b.maxerror          [JOINT_4]MAX_ERROR
+setp dac.b.gain              [JOINT_4]OUTPUT_SCALE
+setp dac.b.offset            [JOINT_4]OUTPUT_OFFSET
+net b-pos-cmd       <= joint.4.motor-pos-cmd        => pid.b.command
+net b-vel-cmd       <= joint.4.vel-cmd              => pid.b.command-deriv
+net b-pos-fb        <= remora.encoder.4.position    => pid.b.feedback joint.4.motor-pos-fb
+net b-enable        <= joint.4.amp-enable-out       => pid.b.enable
+net b-index-enable  <=> joint.4.index-enable        => pid.b.index-enable
+net b-index-enable  <=> remora.encoder.4.index-enable
+net b-output        <= pid.b.output                 => dac.b.in
+net b-duty          <= dac.b.out                    => remora.SP.4
+# Rotary: limit input not used by default (an unwired NC input reads tripped).
+#net b-limit         <= remora.input.10.not
+#net b-limit         => joint.4.neg-lim-sw-in joint.4.pos-lim-sw-in joint.4.home-sw-in
+
+# ---------------------------------------------------------------------------
+# Spindle: 0-10 V speed (SP.5), FWD/REV (J308), encoder (encoder.5)
+#   duty % = rpm * [SPINDLE_0]DUTY_PER_RPM
+#   DUTY_PER_RPM = 100 / max_rpm * 10 / 10.2   (100 % duty = 10.2 V)
+# ---------------------------------------------------------------------------
+
+setp dac.s.gain              [SPINDLE_0]DUTY_PER_RPM
+setp dac.s.offset            0
+net spindle-rpm-abs <= spindle.0.speed-out-abs      => dac.s.in
+net spindle-duty    <= dac.s.out                    => remora.SP.5
+net spindle-fwd     <= spindle.0.forward            => remora.output.00
+net spindle-rev     <= spindle.0.reverse            => remora.output.01
+
+setp remora.encoder.5.scale  [SPINDLE_0]ENCODER_SCALE
+net spindle-revs    <= remora.encoder.5.position    => spindle.0.revs
+net spindle-rps     <= remora.encoder.5.velocity    => spindle.0.speed-in
+net spindle-index   <=> spindle.0.index-enable
+net spindle-index   <=> remora.encoder.5.index-enable
+# No VFD at-speed signal: report at speed immediately.
+setp spindle.0.at-speed 1
+
+# ---------------------------------------------------------------------------
+# Coolant, AUX outputs, isolated AUX PWM
+# ---------------------------------------------------------------------------
+
+net coolant-flood   <= iocontrol.0.coolant-flood    => hal_gpio.GPIO18-out
+
+# AUX1-5 and the isolated open collector follow M64/M65 P0-P5.
+net aux-out-1       <= motion.digital-out-00        => hal_gpio.GPIO12-out
+net aux-out-2       <= motion.digital-out-01        => hal_gpio.GPIO13-out
+net aux-out-3       <= motion.digital-out-02        => hal_gpio.GPIO26-out
+net aux-out-4       <= motion.digital-out-03        => hal_gpio.GPIO27-out
+net aux-out-5       <= motion.digital-out-04        => hal_gpio.GPIO23-out
+net iso-oc-out      <= motion.digital-out-05        => hal_gpio.GPIO22-out
+
+# Isolated AUX PWM (J308, GP2): M68 E0 Q<duty %>.
+net aux-pwm         <= motion.analog-out-00         => remora.SP.6
+
+# ---------------------------------------------------------------------------
+# Buttons (halui): Hold = feed hold, Start = cycle start / resume,
+# Coolant = toggle flood.  All normally open, opto ON while pressed.
+# ---------------------------------------------------------------------------
+
+net hold-button     <= remora.input.11              => halui.program.pause
+net start-button    <= remora.input.12              => halui.program.run halui.program.resume
+
+net coolant-button  <= remora.input.13              => coolant_toggle.in
+net coolant-is-on   <= halui.flood.is-on            => coolant_toggle.is-on
+net coolant-on      <= coolant_toggle.on            => halui.flood.on
+net coolant-off     <= coolant_toggle.off           => halui.flood.off
+
+# AUX1-4 inputs (remora.input.01-04) are free; e.g. a probe:
+#   net probe-in <= remora.input.01 => motion.probe-input
+
+# ---------------------------------------------------------------------------
+# MPG (encoder.6): counts drive teleop jogging of the selected axis.
+# Select an axis by driving mpg-sel-x ... mpg-sel-b high (selector switch on
+# AUX inputs, a pyvcp panel, ...).  Nothing selected = MPG does nothing.
+# Jog distance per count = [MPG]SCALE (e.g. 0.01 mm per detent at 4 counts
+# per detent: 0.0025).  Jogging an axis needs the machine homed (teleop).
+# ---------------------------------------------------------------------------
+
+net mpg-counts      <= remora.encoder.6.count
+net mpg-counts      => axis.x.jog-counts axis.y.jog-counts axis.z.jog-counts
+net mpg-counts      => axis.a.jog-counts axis.b.jog-counts
+
+setp axis.x.jog-scale [MPG]SCALE
+setp axis.y.jog-scale [MPG]SCALE
+setp axis.z.jog-scale [MPG]SCALE
+setp axis.a.jog-scale [MPG]ANGULAR_SCALE
+setp axis.b.jog-scale [MPG]ANGULAR_SCALE
+
+net mpg-sel-x       => axis.x.jog-enable
+net mpg-sel-y       => axis.y.jog-enable
+net mpg-sel-z       => axis.z.jog-enable
+net mpg-sel-a       => axis.a.jog-enable
+net mpg-sel-b       => axis.b.jog-enable
+# Example selector on AUX2-4 (X/Y/Z):
+#   net mpg-sel-x <= remora.input.02
+#   net mpg-sel-y <= remora.input.03
+#   net mpg-sel-z <= remora.input.04

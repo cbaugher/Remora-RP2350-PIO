@@ -1,0 +1,3 @@
+# Commands run after the GUI has loaded (pyvcp/gladevcp pins exist here).
+# Example: MPG axis selector from a pyvcp panel
+#   net mpg-sel-x <= pyvcp.mpg-x

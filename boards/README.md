@@ -12,6 +12,7 @@ ninja -C build-sv            # -> build-sv/remora_rp23_sv_p.uf2
 | `waveshare-rp2350-plus` (default) | Waveshare RP2350-Plus 4 MB dev board | SPI, Ethernet | SD card / flash | `remora_rp2350_spi`, `remora_rp2350_spi_builtin`, `remora_rp2350_eth` |
 | `RP23-SV-P` | RasPiCNC servo board, rev 6 (RP2354B, 2 MB) | SPI slave to the Pi | flash | `remora_rp23_sv_p` |
 | `RP23-PP2-E` | RasPiCNC Ethernet board, rev 2 (RP2354B, 2 MB) | W5500 Ethernet | flash | `remora_rp23_pp2_e` |
+| `RP23-ST-P` | RasPiCNC stepper board (RP2354B, 2 MB; schematic only, SPI pins to confirm) | SPI slave to the Pi | flash | `remora_rp23_st_p` |
 
 Each `boards/<board>/` directory has:
 

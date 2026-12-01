@@ -1,0 +1,35 @@
+{
+	"Board": "RP23-ST-P",
+	"Threads": [
+		{"Thread": "Base", "Frequency": 40000},
+		{"Thread": "Servo", "Frequency": 1000}
+	],
+	"Modules": [
+		{"Thread": "Servo", "Type": "Reset Pin", "Comment": "Reset request from Pi GPIO25", "Pin": "GP15", "Modifier": "Pull Down"},
+		{"Thread": "Servo", "Type": "Output Enable", "Comment": "SN74LV8T541 OE (GPIO22, active low)", "Pin": "GP22", "Invert": "True"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "Spindle encoder (J205)", "ChA Pin": "GP23", "ChB Pin": "GP24", "Index Pin": "GP27", "Enable Index": "True", "Encoder[i]": 0, "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "QEI", "Comment": "MPG (J210)", "ChA Pin": "GP25", "ChB Pin": "GP26", "Enable Index": "False", "Encoder[i]": 1, "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint0 (X) J1", "Joint Number": 0, "Step Pin": "GP14", "Direction Pin": "GP13", "Enable Pin": "GP12", "Step Length us": 2.5, "Dir Setup us": 5.0},
+		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint1 (Y) J2", "Joint Number": 1, "Step Pin": "GP11", "Direction Pin": "GP10", "Enable Pin": "GP9", "Step Length us": 2.5, "Dir Setup us": 5.0},
+		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint2 (Z) J3", "Joint Number": 2, "Step Pin": "GP8", "Direction Pin": "GP7", "Enable Pin": "GP6", "Step Length us": 2.5, "Dir Setup us": 5.0},
+		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint3 (A) J4", "Joint Number": 3, "Step Pin": "GP5", "Direction Pin": "GP4", "Enable Pin": "GP3", "Step Length us": 2.5, "Dir Setup us": 5.0},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint4 (B) J5, software (PIO full on SPI builds)", "Joint Number": 4, "Step Pin": "GP2", "Direction Pin": "GP1", "Enable Pin": "GP0", "Step Ticks": 1, "Dir Setup Ticks": 1},
+		{"Thread": "Servo", "Type": "PWM", "Comment": "Spindle PWM (0-10V + J401.1)", "PWM Pin": "GP33", "Hardware PWM": "True", "SP[i]": 0, "Variable Freq": "False", "Period us": 500, "Safe Duty": 0, "Drive mA": 8},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle FWD (J401)", "Pin": "GP20", "Mode": "Output", "Data Bit": 0, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle REV (J401)", "Pin": "GP21", "Mode": "Output", "Data Bit": 1, "Invert": "False", "Modifier": "Pull None"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "E-stop", "Pin": "GP34", "Mode": "Input", "Data Bit": 0, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX1", "Pin": "GP35", "Mode": "Input", "Data Bit": 1, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX2", "Pin": "GP36", "Mode": "Input", "Data Bit": 2, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX3", "Pin": "GP37", "Mode": "Input", "Data Bit": 3, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "AUX4", "Pin": "GP38", "Mode": "Input", "Data Bit": 4, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Axis fault (all drive alarms)", "Pin": "GP39", "Mode": "Input", "Data Bit": 5, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "X limit", "Pin": "GP40", "Mode": "Input", "Data Bit": 6, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Y limit", "Pin": "GP41", "Mode": "Input", "Data Bit": 7, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Z limit", "Pin": "GP42", "Mode": "Input", "Data Bit": 8, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "A limit", "Pin": "GP43", "Mode": "Input", "Data Bit": 9, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "B limit", "Pin": "GP44", "Mode": "Input", "Data Bit": 10, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Hold button", "Pin": "GP45", "Mode": "Input", "Data Bit": 11, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Start button", "Pin": "GP46", "Mode": "Input", "Data Bit": 12, "Invert": "True", "Modifier": "Pull Up"},
+		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Coolant button", "Pin": "GP47", "Mode": "Input", "Data Bit": 13, "Invert": "True", "Modifier": "Pull Up"}
+	]
+}

@@ -76,6 +76,21 @@ HardwarePWM::HardwarePWM(uint32_t initialPeriodUs, float initialDutyPercent,
            (unsigned long)s.top + 1, (double)initialDutyPercent);
 }
 
+bool HardwarePWM::setDriveStrength(int mA) {
+    if (!valid) return false;
+    gpio_drive_strength d;
+    switch (mA) {
+        case 2:  d = GPIO_DRIVE_STRENGTH_2MA;  break;
+        case 4:  d = GPIO_DRIVE_STRENGTH_4MA;  break;
+        case 8:  d = GPIO_DRIVE_STRENGTH_8MA;  break;
+        case 12: d = GPIO_DRIVE_STRENGTH_12MA; break;
+        default: return false;
+    }
+    gpio_set_drive_strength(gpioNum, d);
+    printf("HardwarePWM: GP%u drive %d mA\n", gpioNum, mA);
+    return true;
+}
+
 HardwarePWM::~HardwarePWM() {
     if (!valid) return;
     Slice& s = slices[sliceNum];

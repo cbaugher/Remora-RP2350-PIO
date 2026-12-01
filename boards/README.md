@@ -90,6 +90,29 @@ so that block can no longer hold encoders.  Modules are created in config
 order, so **list QEI modules before a 5th+ `PIO Stepgen`**; the boot log
 reports which block each module got and any that could not be created.
 
+## Board reset from LinuxCNC (RP23-SV-P)
+
+The Pi can reboot the RP2350 through Pi GPIO25 → GP15 (`Reset Pin` module,
+pull-down). The host component drives GPIO25 from the HAL pin
+`remora.PRU-reset` every servo period.
+
+- The board reboots on a **rising edge** (low → high). Holding the line high
+  does nothing more, and a line already high at boot must go low first, so a
+  stuck output cannot cause a reboot loop.
+- The edge is latched, so a pulse of one servo period is enough.
+- It works in **every state**, including when SPI comms are down. That is the
+  main use: recovering a board whose link has stopped.
+- Before rebooting, the board puts its outputs in the safe state.
+
+The SPI sample HAL files (`linuxcnc-configs/remora-xyz.hal`,
+`remora-xy-rp.hal`) assert `PRU-reset` when the user presses E-stop reset
+while `remora.SPI-status` is false. With comms up, E-stop reset does not
+reboot the board. After the reboot SPI-status comes back on its own once good
+packets arrive; press E-stop reset again if LinuxCNC already gave up.
+
+A reboot zeroes the board's step and encoder counts. **Re-home after a board
+reboot.**
+
 ## Encoders with inverted index (RP23-PP2-E)
 
 The PP2-E input buffers invert every input, including an encoder index.  Add

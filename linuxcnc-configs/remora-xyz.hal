@@ -10,12 +10,19 @@
 	loadrt remora-spi SPI_clk_div=42 SPI_freq=12500000 PRU_base_freq=80000
 	#loadrt remora chip_type=LPC SPI_clk_div=64
 
-loadrt not names=stepen_not
+loadrt not names=stepen_not,spi_down
+loadrt and2 names=pru_reset_req
 
 # estop loopback, SPI comms enable and feedback
 	net user-enable-out 	<= iocontrol.0.user-enable-out		=> remora.SPI-enable
 	net user-request-enable <= iocontrol.0.user-request-enable	=> remora.SPI-reset
-	net remora-status 	<= remora.SPI-status 			=> iocontrol.0.emc-enable-in
+	net remora-status 	<= remora.SPI-status 			=> iocontrol.0.emc-enable-in spi_down.in
+	# Board reboot (Pi GPIO25 -> RP2350 GP15, Reset Pin module).  The board
+	# reboots on a rising edge, so pressing E-stop reset (user-request-enable)
+	# while comms are down reboots it; with comms up it does nothing.
+	net spi-down 		<= spi_down.out 			=> pru_reset_req.in0
+	net user-request-enable 						=> pru_reset_req.in1
+	net pru-reset 		<= pru_reset_req.out 		=> remora.PRU-reset
 	# Outputs leave the board safe state (PWM safe duty, outputs off, stepgens
 	# disabled) only while the machine is on.  Required with protocol v2.
 	net machine-enabled 	<= motion.motion-enabled 	=> remora.board-enable
@@ -29,6 +36,8 @@ loadrt not names=stepen_not
 	addf remora.update-freq servo-thread
 	addf remora.write servo-thread
 	addf stepen_not servo-thread
+	addf spi_down servo-thread
+	addf pru_reset_req servo-thread
 
 # Joint 0 setup
 

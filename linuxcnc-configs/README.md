@@ -55,8 +55,9 @@ LinuxCNC: INI keys, pin names, function names, signal writers and board slots.
 - Spindle: `[SPINDLE_0]DUTY_PER_RPM` = 100 / max rpm × 10 / 10.2; encoder 5
   gives `spindle.0.revs` / `speed-in` / index for threading and rigid tapping.
 - Pi outputs via `hal_gpio`: drive enable (GPIO17) = machine on, coolant
-  (GPIO18) = flood, AUX1–5 and the isolated output = `M64/M65 P0–P5`,
-  isolated AUX PWM (J308) = `M68 E0 Q<duty %>`.
+  (GPIO18) = flood, AUX1–5 and the isolated output (J49) = `M64/M65 P0–P5`.
+- Hardware rev 11+: the J48 PWM output mirrors the spindle PWM (SP.5); there is
+  no separate AUX PWM.
 - Axis fault input = `amp-fault-in` on all joints (input on = fault; use
   `.not` for normally closed alarms in series).
 

@@ -1,4 +1,7 @@
-# RasPiCNC RP23-SV-P servo board (hardware rev 6).
+# RasPiCNC RP23-SV-P servo board (hardware rev 12).
+# Rev 11 GPIO remap: PWM X GP0, spindle PWM GP1 (8 mA, also drives the J48
+# PWM opto), spindle FWD GP33, REV GP28, GP2 free.  UART stdio must stay
+# disabled (GP0/GP1 are PWM).
 # RP2354B, 2 MB in-package flash, SPI slave to the Raspberry Pi, no SD card,
 # no status LED (GP25 is MPG channel A).  Config lives in flash; the default
 # is boards/RP23-SV-P/config.txt, compiled in.

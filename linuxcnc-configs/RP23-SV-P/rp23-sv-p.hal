@@ -8,15 +8,15 @@
 #
 # Board slots (must match config.txt):
 #   SP.0-4  X Y Z A B axis command (duty %, 50 = 0 V)   SP.5 spindle 0-10 V
-#   SP.6    isolated AUX PWM (J308)
+#           (the J48 PWM output mirrors SP.5)
 #   encoder.0-4 X Y Z A B   encoder.5 spindle   encoder.6 MPG
-#   output.00 spindle FWD (J308)   output.01 spindle REV (J308)
+#   output.00 spindle FWD (J48 5/6)   output.01 spindle REV (J48 3/4)
 #   input.00 E-stop   input.01-04 AUX1-4   input.05 axis fault
 #   input.06-10 X Y Z A B limit   input.11 hold   input.12 start
 #   input.13 coolant button
 #   Inputs are true while the opto is on (current flowing).
 # Pi GPIO outputs (hal_gpio): 17 drive enable, 18 coolant, 12 AUX1,
-#   13 AUX2, 26 AUX3, 27 AUX4, 23 AUX5, 22 isolated open collector (J309).
+#   13 AUX2, 26 AUX3, 27 AUX4, 23 AUX5, 22 isolated open collector (J49).
 
 # ---------------------------------------------------------------------------
 # Components
@@ -79,7 +79,7 @@ net estop-loop-ok       <= remora.input.00      => estop_chain.in1
 net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
 
 # Board outputs (PWM, FWD/REV) leave their safe state only while the
-# machine is on.  Safe state: axis PWM 50 % (0 V), spindle/AUX 0 %.
+# machine is on.  Safe state: axis PWM 50 % (0 V), spindle 0 %.
 net machine-on          <= motion.motion-enabled => remora.board-enable
 
 # Board reboot (Pi GPIO25 -> GP15): pressing E-stop reset while comms are
@@ -237,7 +237,8 @@ net b-duty          <= dac.b.out                    => remora.SP.4
 #net b-limit         => joint.4.neg-lim-sw-in joint.4.pos-lim-sw-in joint.4.home-sw-in
 
 # ---------------------------------------------------------------------------
-# Spindle: 0-10 V speed (SP.5), FWD/REV (J308), encoder (encoder.5)
+# Spindle: 0-10 V speed (SP.5, also the J48 PWM output), FWD/REV (J48),
+# encoder (encoder.5)
 #   duty % = rpm * [SPINDLE_0]DUTY_PER_RPM
 #   DUTY_PER_RPM = 100 / max_rpm * 10 / 10.2   (100 % duty = 10.2 V)
 # ---------------------------------------------------------------------------
@@ -258,7 +259,7 @@ net spindle-index   <=> remora.encoder.5.index-enable
 setp spindle.0.at-speed 1
 
 # ---------------------------------------------------------------------------
-# Coolant, AUX outputs, isolated AUX PWM
+# Coolant and AUX outputs
 # ---------------------------------------------------------------------------
 
 net coolant-flood   <= iocontrol.0.coolant-flood    => hal_gpio.GPIO18-out
@@ -270,9 +271,6 @@ net aux-out-3       <= motion.digital-out-02        => hal_gpio.GPIO26-out
 net aux-out-4       <= motion.digital-out-03        => hal_gpio.GPIO27-out
 net aux-out-5       <= motion.digital-out-04        => hal_gpio.GPIO23-out
 net iso-oc-out      <= motion.digital-out-05        => hal_gpio.GPIO22-out
-
-# Isolated AUX PWM (J308, GP2): M68 E0 Q<duty %>.
-net aux-pwm         <= motion.analog-out-00         => remora.SP.6
 
 # ---------------------------------------------------------------------------
 # Buttons (halui): Hold = feed hold, Start = cycle start / resume,

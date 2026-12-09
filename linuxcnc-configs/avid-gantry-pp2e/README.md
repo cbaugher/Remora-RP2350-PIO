@@ -1,0 +1,90 @@
+# AvidCNC gantry router on the RP23-PP2-E
+
+Machine config for a 3-axis AvidCNC gantry driven by a RasPiCNC RP23-PP2-E
+over Ethernet. LinuxCNC 2.9, `axis` GUI.
+
+| File | What it is |
+| --- | --- |
+| `pp2e-config.txt` | Board config (JSON) for the PP2-E firmware `remora_rp23_pp2_e.uf2` |
+| `avid-gantry.ini` | LinuxCNC INI (placeholder machine values) |
+| `avid-gantry.hal` | LinuxCNC HAL |
+| `custom_postgui.hal`, `tool.tbl` | Empty post-GUI HAL, example tool table |
+
+## Pin map
+
+| Pin | Function | Firmware | LinuxCNC |
+| --- | --- | --- | --- |
+| P1-2 / P1-3 | X step / dir | PIO Stepgen joint 0 | joint.0 (X) |
+| P1-4 / P1-5 | Y step / dir (Y1) | PIO Stepgen joint 1 | joint.1 (Y) |
+| P1-8 / P1-9 | B step / dir (Y2, gantry second motor) | PIO Stepgen joint 2 | joint.2 (Y) |
+| P1-6 / P1-7 | Z step / dir | PIO Stepgen joint 3 | joint.3 (Z) |
+| P1-14 / P1-16 | A step / dir (not fitted) | PIO Stepgen joint 4 | not used |
+| P2-14 | Spindle on/off | output 0 | `spindle.0.on` |
+| P2-17 | Flood coolant | output 1 | `iocontrol.0.coolant-flood` (M8) |
+| P2-16 | Mist coolant | output 2 | `iocontrol.0.coolant-mist` (M7) |
+| P1-1, P1-17, P2-1 | Spare outputs | outputs 3–5 | M64/M65 P0–P2 |
+| P2-15 | E-stop (NC to GND) | input 0 | E-stop chain |
+| P2-2 | X- limit + home | input 1 | joint.0 neg limit, home |
+| P2-4 | Y- limit + home (Y1) | input 2 | joint.1 neg limit, home |
+| P2-5 | Y+ limit | input 3 | joint.1 and joint.2 pos limit |
+| P2-6 | Z+ limit + home | input 4 | joint.3 pos limit, home |
+| P2-3 | A- limit + home (not fitted) | input 5 | not used |
+| P2-7 | B- limit + home (Y2) | input 6 | joint.2 neg limit, home |
+| P2-9 | Probe (NO to GND) | input 7 | `motion.probe-input` |
+| P1-10..13, P1-15, P2-8, P2-10..13 | Spare inputs | inputs 8–17 | free |
+
+No drive-enable output is assigned: the drives stay enabled whenever they
+have power. Step/dir stay in the safe state (outputs off) until the machine
+is on, and go safe on E-stop or comms loss.
+
+## Sensors and switches
+
+- Inputs read the header level. Each input is pulled up to +5 V on the board;
+  `remora.input.NN` is true while the pin is high.
+- Prox sensors are **NPN normally open**: they pull the input low when they
+  see the target, so the HAL uses `remora.input.NN.not` as "tripped". For NPN
+  normally-closed sensors, drop the `.not` on the limit lines. PNP sensors
+  need a divider or an NPN interface, not a direct connection.
+- NPN sensors run from their own 12–24 V supply. Their output is open
+  collector, so the board's 5 V pull-up is fine. Tie the sensor supply's 0 V
+  to the board GND (DB25 pins 18–25).
+- A normally-open sensor fails unsafe: a broken wire reads "not tripped".
+  Check every limit with halshow before the first homing.
+- E-stop is normally closed to GND (fail-safe). The probe is normally open to GND.
+
+## Homing and gantry squaring
+
+- Sequence: Z homes first (positive, Z+), then X (negative, X-), then both
+  Y motors together (negative). `HOME_SEQUENCE = -2` on joints 1 and 2 makes
+  them home synchronized, and each motor stops on its own switch (Y- or B-),
+  which squares the gantry.
+- `HOME_OFFSET` is the switch position, 3 mm outside the travel. After homing
+  each joint moves to `HOME` (0) and clears the sensor. Fine-tune squareness
+  with joint 2's `HOME_OFFSET`.
+- Y1 and Y2 must keep identical `SCALE`, speed and acceleration. If one Y
+  motor runs backwards, make that joint's `SCALE` negative.
+
+## Install
+
+1. Firmware: `remora_rp23_pp2_e.uf2` (board profile `RP23-PP2-E`).
+2. Board config, over USB: `python3 tools/make_config_uf2.py
+   linuxcnc-configs/avid-gantry-pp2e/pp2e-config.txt --board RP23-PP2-E`,
+   then copy `config.uf2` to the board in BOOTSEL. Over Ethernet:
+   `python3 remora-config/pack_config.py pp2e-config.txt` and
+   `tftp 10.10.10.10 -m binary -c put config_packed.bin`.
+3. Host: `sudo halcompile --install remora-eth/remora-eth-3.0.c`. Give the
+   PC's network port a static address on 10.10.10.x. If the board uses
+   another address, add `board_ip=...` to the `loadrt remora-eth-3.0` line.
+4. Copy this folder to `~/linuxcnc/configs/` and run `linuxcnc avid-gantry.ini`.
+
+## Still to fill in
+
+- Units (`LINEAR_UNITS`, `INCREMENTS`) and every joint's `SCALE`, travel
+  (`MIN_LIMIT`/`MAX_LIMIT`), `MAX_VELOCITY`, `MAX_ACCELERATION`. Keep
+  `MAX_VELOCITY × SCALE` under 198 kHz.
+- Drive step timing, if the drives need more than 2.5 µs step / 5 µs DIR
+  setup (`"Step Length us"`, `"Dir Setup us"` in `pp2e-config.txt`).
+- Spindle speed: on/off only here. If the VFD is RS-485, a LinuxCNC VFD
+  component (for example `hy_vfd` for Huanyang) can set the speed from
+  `spindle.0.speed-out`.
+- A rotary: add a joint for remora joint 4 and the A- home input when it is fitted.

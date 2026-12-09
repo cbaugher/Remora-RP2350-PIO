@@ -32,7 +32,7 @@ COMMON = [
     (r"motion\.analog-out-\d\d", "OUT"), (r"motion\.probe-input", "IN"),
     (r"spindle\.0\.(forward|reverse|on)", "OUT"), (r"spindle\.0\.speed-out-abs", "OUT"),
     (r"spindle\.0\.(revs|speed-in|at-speed)", "IN"), (r"spindle\.0\.index-enable", "IO"),
-    (r"iocontrol\.0\.(user-enable-out|user-request-enable|coolant-flood)", "OUT"),
+    (r"iocontrol\.0\.(user-enable-out|user-request-enable|coolant-flood|coolant-mist)", "OUT"),
     (r"iocontrol\.0\.emc-enable-in", "IN"),
     (r"halui\.program\.(pause|run|resume)", "IN"), (r"halui\.flood\.(on|off)", "IN"),
     (r"halui\.flood\.is-on", "OUT"),
@@ -174,13 +174,18 @@ def check(board, ini_path, hal_path, comp_src, config_path):
 def main():
     spi = os.path.join(ROOT, "linuxcnc-remora-spi", "remora-spi.c")
     eth = os.path.join(ROOT, "remora-eth", "remora-eth-3.0.c")
-    boards = [("RP23-SV-P", "rp23-sv-p", spi), ("RP23-ST-P", "rp23-st-p", spi),
-              ("RP23-PP2-E", "rp23-pp2-e", eth)]
+    boards_dir = os.path.join(ROOT, "boards")
+    # (config folder, INI/HAL name, host component, board config)
+    configs = [("RP23-SV-P", "rp23-sv-p", spi, os.path.join(boards_dir, "RP23-SV-P", "config.txt")),
+               ("RP23-ST-P", "rp23-st-p", spi, os.path.join(boards_dir, "RP23-ST-P", "config.txt")),
+               ("RP23-PP2-E", "rp23-pp2-e", eth, os.path.join(boards_dir, "RP23-PP2-E", "config.txt")),
+               # machine configs carry their own board config
+               ("avid-gantry-pp2e", "avid-gantry", eth, None)]
     errors = []
-    for board, name, src in boards:
+    for board, name, src, cfg in configs:
         d = os.path.join(ROOT, "linuxcnc-configs", board)
         e = check(board, os.path.join(d, name + ".ini"), os.path.join(d, name + ".hal"), src,
-                  os.path.join(ROOT, "boards", board, "config.txt"))
+                  cfg or os.path.join(d, "pp2e-config.txt"))
         print(f"{board}: {'OK' if not e else str(len(e)) + ' problem(s)'}")
         errors += e
     for e in errors:

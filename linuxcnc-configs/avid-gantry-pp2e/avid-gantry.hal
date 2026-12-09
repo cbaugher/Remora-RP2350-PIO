@@ -1,0 +1,141 @@
+# AvidCNC gantry router on a RasPiCNC RP23-PP2-E — LinuxCNC 2.9 HAL
+#
+# Board firmware: remora_rp23_pp2_e.uf2 with pp2e-config.txt (this folder).
+# Host component: remora-eth-3.0 (remora-eth/, install with halcompile).
+#
+# Joints (trivkins coordinates=XYYZ, gantry Y on two motors):
+#   joint.0 X       P1-2 step / P1-3 dir
+#   joint.1 Y (Y1)  P1-4 step / P1-5 dir
+#   joint.2 Y (Y2)  P1-8 step / P1-9 dir   ("B" motor, own home switch)
+#   joint.3 Z       P1-6 step / P1-7 dir
+#   remora joint 4 = A on P1-14 / P1-16: in the board config, not fitted,
+#   not used here.
+# Outputs: output.00 spindle on P2-14, output.01 flood P2-17,
+#   output.02 mist P2-16, output.03-05 spare P1-1, P1-17, P2-1.
+# Inputs (true while the pin is high / open, false when pulled to GND):
+#   input.00 E-stop P2-15 (NC to GND)
+#   input.01 X- P2-2   input.02 Y- P2-4   input.03 Y+ P2-5   input.04 Z+ P2-6
+#   input.05 A- P2-3   input.06 B-/Y2- P2-7  (NPN NO prox sensors: low = tripped)
+#   input.07 probe P2-9 (NO to GND)   input.08-17 spare
+#
+# Sensor polarity: NPN normally-open sensors pull the input low when they
+# see the target, so the ".not" pin is "tripped".  For NPN normally-closed
+# sensors drop the ".not" on the limit lines below.
+
+# ---------------------------------------------------------------------------
+# Components
+# ---------------------------------------------------------------------------
+
+loadrt [KINS]KINEMATICS
+loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_spindles=[TRAJ]SPINDLES num_dio=3
+
+# Default board address 10.10.10.10; otherwise add board_ip=a.b.c.d
+loadrt remora-eth-3.0
+
+loadrt and2 names=estop_chain
+
+addf remora.read            servo-thread
+addf motion-command-handler servo-thread
+addf motion-controller      servo-thread
+addf estop_chain            servo-thread
+addf remora.update-freq     servo-thread
+addf remora.write           servo-thread
+
+# ---------------------------------------------------------------------------
+# Comms and E-stop
+# ---------------------------------------------------------------------------
+
+setp remora.enable 1
+# A rising edge on remora.reset (re)starts the connection: E-stop reset retries.
+net user-request-enable <= iocontrol.0.user-request-enable => remora.reset
+
+# E-stop NC to GND: pin low (input false) while the loop is closed.
+net eth-status          <= remora.status        => estop_chain.in0
+net estop-loop-ok       <= remora.input.00.not  => estop_chain.in1
+net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
+
+# Step/dir and outputs leave the board's safe state only while machine on.
+net machine-on          <= motion.motion-enabled => remora.board-enable
+
+# ---------------------------------------------------------------------------
+# Joints (PIO Stepgen, position mode, 2.5 us step / 5 us DIR setup).
+# Re-home after an E-stop, comms loss or joint disable during motion.
+# ---------------------------------------------------------------------------
+
+# Joint 0: X — homes negative on X- (also the X- limit; no X+ switch)
+setp remora.joint.0.scale       [JOINT_0]SCALE
+setp remora.joint.0.maxaccel    [JOINT_0]STEPGEN_MAXACCEL
+setp remora.joint.0.pgain       [JOINT_0]P_GAIN
+setp remora.joint.0.ff1gain     [JOINT_0]FF1_GAIN
+setp remora.joint.0.deadband    [JOINT_0]DEADBAND
+setp remora.joint.0.max-freq    198000
+net x-pos-cmd   <= joint.0.motor-pos-cmd    => remora.joint.0.pos-cmd
+net x-pos-fb    <= remora.joint.0.pos-fb    => joint.0.motor-pos-fb
+net x-enable    <= joint.0.amp-enable-out   => remora.joint.0.enable
+net x-neg-sw    <= remora.input.01.not      => joint.0.neg-lim-sw-in joint.0.home-sw-in
+
+# Joints 1 + 2: gantry Y.  Each side homes on its own negative switch
+# (Y- for Y1, B- for Y2) with a shared synchronized sequence, which squares
+# the gantry.  Y+ is the positive limit for both sides.
+net y-pos-sw    <= remora.input.03.not      => joint.1.pos-lim-sw-in joint.2.pos-lim-sw-in
+
+# Joint 1: Y1
+setp remora.joint.1.scale       [JOINT_1]SCALE
+setp remora.joint.1.maxaccel    [JOINT_1]STEPGEN_MAXACCEL
+setp remora.joint.1.pgain       [JOINT_1]P_GAIN
+setp remora.joint.1.ff1gain     [JOINT_1]FF1_GAIN
+setp remora.joint.1.deadband    [JOINT_1]DEADBAND
+setp remora.joint.1.max-freq    198000
+net y1-pos-cmd  <= joint.1.motor-pos-cmd    => remora.joint.1.pos-cmd
+net y1-pos-fb   <= remora.joint.1.pos-fb    => joint.1.motor-pos-fb
+net y1-enable   <= joint.1.amp-enable-out   => remora.joint.1.enable
+net y1-neg-sw   <= remora.input.02.not      => joint.1.neg-lim-sw-in joint.1.home-sw-in
+
+# Joint 2: Y2 (the "B" motor)
+setp remora.joint.2.scale       [JOINT_2]SCALE
+setp remora.joint.2.maxaccel    [JOINT_2]STEPGEN_MAXACCEL
+setp remora.joint.2.pgain       [JOINT_2]P_GAIN
+setp remora.joint.2.ff1gain     [JOINT_2]FF1_GAIN
+setp remora.joint.2.deadband    [JOINT_2]DEADBAND
+setp remora.joint.2.max-freq    198000
+net y2-pos-cmd  <= joint.2.motor-pos-cmd    => remora.joint.2.pos-cmd
+net y2-pos-fb   <= remora.joint.2.pos-fb    => joint.2.motor-pos-fb
+net y2-enable   <= joint.2.amp-enable-out   => remora.joint.2.enable
+net y2-neg-sw   <= remora.input.06.not      => joint.2.neg-lim-sw-in joint.2.home-sw-in
+
+# Joint 3: Z — homes positive on Z+ (also the Z+ limit; no Z- switch)
+setp remora.joint.3.scale       [JOINT_3]SCALE
+setp remora.joint.3.maxaccel    [JOINT_3]STEPGEN_MAXACCEL
+setp remora.joint.3.pgain       [JOINT_3]P_GAIN
+setp remora.joint.3.ff1gain     [JOINT_3]FF1_GAIN
+setp remora.joint.3.deadband    [JOINT_3]DEADBAND
+setp remora.joint.3.max-freq    198000
+net z-pos-cmd   <= joint.3.motor-pos-cmd    => remora.joint.3.pos-cmd
+net z-pos-fb    <= remora.joint.3.pos-fb    => joint.3.motor-pos-fb
+net z-enable    <= joint.3.amp-enable-out   => remora.joint.3.enable
+net z-pos-sw    <= remora.input.04.not      => joint.3.pos-lim-sw-in joint.3.home-sw-in
+
+# A (remora joint 4, P1-14/16, A- sensor input.05): add a joint here and in
+# the INI when the rotary is fitted.
+
+# ---------------------------------------------------------------------------
+# Spindle (on/off only; speed is set separately, e.g. VFD over RS-485)
+# ---------------------------------------------------------------------------
+
+net spindle-on      <= spindle.0.on                 => remora.output.00
+setp spindle.0.at-speed 1
+
+# ---------------------------------------------------------------------------
+# Coolant, probe, spare outputs
+# ---------------------------------------------------------------------------
+
+net coolant-flood   <= iocontrol.0.coolant-flood    => remora.output.01
+net coolant-mist    <= iocontrol.0.coolant-mist     => remora.output.02
+
+# Probe NO to GND: pin goes low (input false) on contact.
+net probe-in        <= remora.input.07.not          => motion.probe-input
+
+# Spare outputs P1-1, P1-17, P2-1 = M64/M65 P0-P2
+net spare-p1-1      <= motion.digital-out-00        => remora.output.03
+net spare-p1-17     <= motion.digital-out-01        => remora.output.04
+net spare-p2-1      <= motion.digital-out-02        => remora.output.05

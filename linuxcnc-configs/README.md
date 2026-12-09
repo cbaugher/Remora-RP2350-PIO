@@ -14,6 +14,12 @@ config in `boards/<board>/config.txt`. If you change one, change the other.
 The files at this level (`remora-xyz.*`, `remora-xy-*`) are the older generic
 test configs.
 
+Machine-specific configs (with their own board config):
+
+| Folder | Machine | Board |
+| --- | --- | --- |
+| `avid-gantry-pp2e/` | AvidCNC 3-axis gantry, dual-motor Y with squaring | RP23-PP2-E |
+
 **All machine values are placeholders:** scales, travel, speeds,
 accelerations, PID gains, spindle speed scaling. Set them before first motion.
 

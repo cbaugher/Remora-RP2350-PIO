@@ -54,8 +54,20 @@ LinuxCNC: INI keys, pin names, function names, signal writers and board slots.
 - Homing finishes on the encoder index (`HOME_USE_INDEX = YES`).
 - Spindle: `[SPINDLE_0]DUTY_PER_RPM` = 100 / max rpm × 10 / 10.2; encoder 5
   gives `spindle.0.revs` / `speed-in` / index for threading and rigid tapping.
-- Pi outputs via `hal_gpio`: drive enable (GPIO17) = machine on, coolant
-  (GPIO18) = flood, AUX1–5 and the isolated output (J49) = `M64/M65 P0–P5`.
+- Pi outputs via `hal_gpio` (board V1.0 map): drive enable (GPIO17) =
+  machine on, coolant (GPIO14) = flood, AUX1 (GPIO22), AUX2 (13), AUX3 (26),
+  AUX4 (27), AUX5 (23) and the isolated output J49 (GPIO12) = `M64/M65 P0–P5`.
+- Pendant (V1.0): MPG wheel on the MPG connector (encoder 6); axis selector
+  J66 (X/Y/Z/4/5/6 → Pi GPIO21/20/19/16/6/5) and step selector J67
+  (×1/×10/×100/Enable → GPIO7/24/18/4) read by `hal_gpio` (`-in-not`, the
+  opto pulls the line low). The wheel jogs the selected axis only while
+  Enable is held; step sizes are `[MPG]STEP_X1/X10/X100` (and
+  `ANGULAR_STEP_*` for A/B). The 6th axis position is read but unused.
+- **Pi boot config** (`RP23-SV-P/pi-boot-config.txt`): `enable_uart=0`
+  (coolant is on the UART TX pin), `dtoverlay=spi0-1cs` if kernel SPI is on
+  (GPIO7 is a pendant input), and the pendant pull-ups
+  `gpio=4,5,6,7,16,18,19,20,21,24=ip,pu`. The Pi 4 SPI code in `remora-spi`
+  no longer switches GPIO7 to SPI CE1.
 - Hardware rev 11+: the J48 PWM output mirrors the spindle PWM (SP.5); there is
   no separate AUX PWM.
 - Axis fault input = `amp-fault-in` on all joints (input on = fault; use

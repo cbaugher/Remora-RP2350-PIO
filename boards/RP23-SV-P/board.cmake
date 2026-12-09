@@ -1,4 +1,4 @@
-# RasPiCNC RP23-SV-P servo board (hardware rev 12).
+# RasPiCNC RP23-SV-P servo board (V1.0; RP2354B GPIO map unchanged since rev 12).
 # Rev 11 GPIO remap: PWM X GP0, spindle PWM GP1 (8 mA, also drives the J48
 # PWM opto), spindle FWD GP33, REV GP28, GP2 free.  UART stdio must stay
 # disabled (GP0/GP1 are PWM).

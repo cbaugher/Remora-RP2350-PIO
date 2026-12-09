@@ -693,8 +693,9 @@ int bcm2835_spi_begin(void)
     if (bcm2835_spi0 == MAP_FAILED)
       return 0; /* bcm2835_init() failed, or not root */
     
-    /* Set the SPI0 pins to the Alt 0 function to enable SPI0 access on them */
-    bcm2835_gpio_fsel(RPI_GPIO_P1_26, BCM2835_GPIO_FSEL_ALT0); /* CE1 */
+    /* Set the SPI0 pins to the Alt 0 function to enable SPI0 access on them.
+     * CE1 (GPIO7) is left alone: Remora uses CE0 only, and the RasPiCNC
+     * boards use GPIO7 as a pendant input (hal_gpio). */
     bcm2835_gpio_fsel(RPI_GPIO_P1_24, BCM2835_GPIO_FSEL_ALT0); /* CE0 */
     bcm2835_gpio_fsel(RPI_GPIO_P1_21, BCM2835_GPIO_FSEL_ALT0); /* MISO */
     bcm2835_gpio_fsel(RPI_GPIO_P1_19, BCM2835_GPIO_FSEL_ALT0); /* MOSI */
@@ -712,8 +713,7 @@ int bcm2835_spi_begin(void)
 
 void bcm2835_spi_end(void)
 {  
-    /* Set all the SPI0 pins back to input */
-    bcm2835_gpio_fsel(RPI_GPIO_P1_26, BCM2835_GPIO_FSEL_INPT); /* CE1 */
+    /* Set the SPI0 pins back to input (CE1 / GPIO7 is not ours, see above) */
     bcm2835_gpio_fsel(RPI_GPIO_P1_24, BCM2835_GPIO_FSEL_INPT); /* CE0 */
     bcm2835_gpio_fsel(RPI_GPIO_P1_21, BCM2835_GPIO_FSEL_INPT); /* MISO */
     bcm2835_gpio_fsel(RPI_GPIO_P1_19, BCM2835_GPIO_FSEL_INPT); /* MOSI */

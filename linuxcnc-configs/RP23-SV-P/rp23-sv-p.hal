@@ -15,8 +15,16 @@
 #   input.06-10 X Y Z A B limit   input.11 hold   input.12 start
 #   input.13 coolant button
 #   Inputs are true while the opto is on (current flowing).
-# Pi GPIO outputs (hal_gpio): 17 drive enable, 18 coolant, 12 AUX1,
-#   13 AUX2, 26 AUX3, 27 AUX4, 23 AUX5, 22 isolated open collector (J49).
+# Pi GPIO outputs (hal_gpio, board V1.0): 17 drive enable, 14 coolant,
+#   22 AUX1, 13 AUX2, 26 AUX3, 27 AUX4, 23 AUX5, 12 isolated output (J49).
+# Pendant selector inputs (hal_gpio, opto pulls the GPIO low while the
+#   selector contact is closed, so the -in-not pin is "selected"):
+#   J66 axis: X 21, Y 20, Z 19, 4th (A) 16, 5th (B) 6, 6th 5
+#   J67 step: x1 7, x10 24, x100 18, Enable 4
+# Pi /boot/firmware/config.txt needs (see pi-boot-config.txt):
+#   enable_uart=0          coolant is on GPIO14 (UART TX idles high)
+#   dtoverlay=spi0-1cs     frees GPIO7 (CE1) for the x1 input
+#   gpio=4,5,6,7,16,18,19,20,21,24=ip,pu   pendant input pull-ups
 
 # ---------------------------------------------------------------------------
 # Components
@@ -29,20 +37,30 @@ loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JO
 # core clock with core_freq_min in /boot/firmware/config.txt).  SPI_freq: Pi 5.
 loadrt remora-spi SPI_clk_div=42 SPI_freq=12500000 PRU_base_freq=40000
 
-# Pi-driven isolated outputs.  Line names as shown by gpioinfo.
-loadrt hal_gpio outputs=GPIO17,GPIO18,GPIO12,GPIO13,GPIO26,GPIO27,GPIO23,GPIO22
+# Pi-driven isolated outputs and pendant inputs.  Line names as shown by
+# gpioinfo.  Pull-ups for the inputs come from the boot config.
+loadrt hal_gpio outputs=GPIO17,GPIO14,GPIO22,GPIO13,GPIO26,GPIO27,GPIO23,GPIO12 inputs=GPIO21,GPIO20,GPIO19,GPIO16,GPIO6,GPIO5,GPIO7,GPIO24,GPIO18,GPIO4
 
 loadrt pid names=pid.x,pid.y,pid.z,pid.a,pid.b
 loadrt scale names=dac.x,dac.y,dac.z,dac.a,dac.b,dac.s
 loadrt not names=spi_down
-loadrt and2 names=pru_reset_req,estop_chain
+loadrt and2 names=pru_reset_req,estop_chain,jog_en_x,jog_en_y,jog_en_z,jog_en_a,jog_en_b
 loadrt toggle2nist names=coolant_toggle
+loadrt mux4 names=mpg_scale_lin,mpg_scale_ang
 
 # ---------------------------------------------------------------------------
 # Servo thread (order matters: read, motion, PID, scaling, write)
 # ---------------------------------------------------------------------------
 
 addf remora.read            servo-thread
+addf hal_gpio.read          servo-thread
+addf mpg_scale_lin          servo-thread
+addf mpg_scale_ang          servo-thread
+addf jog_en_x               servo-thread
+addf jog_en_y               servo-thread
+addf jog_en_z               servo-thread
+addf jog_en_a               servo-thread
+addf jog_en_b               servo-thread
 addf motion-command-handler servo-thread
 addf motion-controller      servo-thread
 addf pid.x.do-pid-calcs     servo-thread
@@ -88,7 +106,7 @@ net spi-down            <= spi_down.out          => pru_reset_req.in0
 net user-request-enable                          => pru_reset_req.in1
 net pru-reset           <= pru_reset_req.out     => remora.PRU-reset
 
-# Drive enable (Pi GPIO17, J302) follows machine on.
+# Drive enable (Pi GPIO17) follows machine on.
 net machine-on                                   => hal_gpio.GPIO17-out
 
 # Axis fault (input.05): one input for all drive alarms.  As wired here the
@@ -262,15 +280,15 @@ setp spindle.0.at-speed 1
 # Coolant and AUX outputs
 # ---------------------------------------------------------------------------
 
-net coolant-flood   <= iocontrol.0.coolant-flood    => hal_gpio.GPIO18-out
+net coolant-flood   <= iocontrol.0.coolant-flood    => hal_gpio.GPIO14-out
 
 # AUX1-5 and the isolated open collector follow M64/M65 P0-P5.
-net aux-out-1       <= motion.digital-out-00        => hal_gpio.GPIO12-out
+net aux-out-1       <= motion.digital-out-00        => hal_gpio.GPIO22-out
 net aux-out-2       <= motion.digital-out-01        => hal_gpio.GPIO13-out
 net aux-out-3       <= motion.digital-out-02        => hal_gpio.GPIO26-out
 net aux-out-4       <= motion.digital-out-03        => hal_gpio.GPIO27-out
 net aux-out-5       <= motion.digital-out-04        => hal_gpio.GPIO23-out
-net iso-oc-out      <= motion.digital-out-05        => hal_gpio.GPIO22-out
+net iso-oc-out      <= motion.digital-out-05        => hal_gpio.GPIO12-out
 
 # ---------------------------------------------------------------------------
 # Buttons (halui): Hold = feed hold, Start = cycle start / resume,
@@ -289,29 +307,46 @@ net coolant-off     <= coolant_toggle.off           => halui.flood.off
 #   net probe-in <= remora.input.01 => motion.probe-input
 
 # ---------------------------------------------------------------------------
-# MPG (encoder.6): counts drive teleop jogging of the selected axis.
-# Select an axis by driving mpg-sel-x ... mpg-sel-b high (selector switch on
-# AUX inputs, a pyvcp panel, ...).  Nothing selected = MPG does nothing.
-# Jog distance per count = [MPG]SCALE (e.g. 0.01 mm per detent at 4 counts
-# per detent: 0.0025).  Jogging an axis needs the machine homed (teleop).
+# Pendant: MPG wheel (encoder.6) + axis selector (J66) + step selector and
+# Enable (J67).  The wheel jogs the selected axis only while Enable is held.
+# Step: x1 (or nothing) / x10 / x100 select [MPG]STEP_X1/X10/X100, the jog
+# distance per encoder count (4 counts per detent on a 100 PPR MPG).
+# Jogging an axis needs the machine homed (teleop mode).
 # ---------------------------------------------------------------------------
+
+net pendant-x       <= hal_gpio.GPIO21-in-not   => jog_en_x.in0
+net pendant-y       <= hal_gpio.GPIO20-in-not   => jog_en_y.in0
+net pendant-z       <= hal_gpio.GPIO19-in-not   => jog_en_z.in0
+net pendant-4       <= hal_gpio.GPIO16-in-not   => jog_en_a.in0
+net pendant-5       <= hal_gpio.GPIO6-in-not    => jog_en_b.in0
+# 6th axis position (GPIO5) is not used by this 5-axis config.
+net pendant-6       <= hal_gpio.GPIO5-in-not
+
+net pendant-enable  <= hal_gpio.GPIO4-in-not
+net pendant-enable  => jog_en_x.in1 jog_en_y.in1 jog_en_z.in1 jog_en_a.in1 jog_en_b.in1
+
+net mpg-sel-x       <= jog_en_x.out             => axis.x.jog-enable
+net mpg-sel-y       <= jog_en_y.out             => axis.y.jog-enable
+net mpg-sel-z       <= jog_en_z.out             => axis.z.jog-enable
+net mpg-sel-a       <= jog_en_a.out             => axis.a.jog-enable
+net mpg-sel-b       <= jog_en_b.out             => axis.b.jog-enable
+
+# Step selector: sel0 = x10, sel1 = x100; neither = x1.
+net pendant-x1      <= hal_gpio.GPIO7-in-not
+net pendant-x10     <= hal_gpio.GPIO24-in-not   => mpg_scale_lin.sel0 mpg_scale_ang.sel0
+net pendant-x100    <= hal_gpio.GPIO18-in-not   => mpg_scale_lin.sel1 mpg_scale_ang.sel1
+setp mpg_scale_lin.in0  [MPG]STEP_X1
+setp mpg_scale_lin.in1  [MPG]STEP_X10
+setp mpg_scale_lin.in2  [MPG]STEP_X100
+setp mpg_scale_lin.in3  [MPG]STEP_X100
+setp mpg_scale_ang.in0  [MPG]ANGULAR_STEP_X1
+setp mpg_scale_ang.in1  [MPG]ANGULAR_STEP_X10
+setp mpg_scale_ang.in2  [MPG]ANGULAR_STEP_X100
+setp mpg_scale_ang.in3  [MPG]ANGULAR_STEP_X100
+
+net mpg-scale-lin   <= mpg_scale_lin.out    => axis.x.jog-scale axis.y.jog-scale axis.z.jog-scale
+net mpg-scale-ang   <= mpg_scale_ang.out    => axis.a.jog-scale axis.b.jog-scale
 
 net mpg-counts      <= remora.encoder.6.count
 net mpg-counts      => axis.x.jog-counts axis.y.jog-counts axis.z.jog-counts
 net mpg-counts      => axis.a.jog-counts axis.b.jog-counts
-
-setp axis.x.jog-scale [MPG]SCALE
-setp axis.y.jog-scale [MPG]SCALE
-setp axis.z.jog-scale [MPG]SCALE
-setp axis.a.jog-scale [MPG]ANGULAR_SCALE
-setp axis.b.jog-scale [MPG]ANGULAR_SCALE
-
-net mpg-sel-x       => axis.x.jog-enable
-net mpg-sel-y       => axis.y.jog-enable
-net mpg-sel-z       => axis.z.jog-enable
-net mpg-sel-a       => axis.a.jog-enable
-net mpg-sel-b       => axis.b.jog-enable
-# Example selector on AUX2-4 (X/Y/Z):
-#   net mpg-sel-x <= remora.input.02
-#   net mpg-sel-y <= remora.input.03
-#   net mpg-sel-z <= remora.input.04

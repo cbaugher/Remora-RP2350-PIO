@@ -1,0 +1,17 @@
+# RP23-SV-P V1.0: lines for the Pi's /boot/firmware/config.txt (Pi 4 and Pi 5).
+# Add them under [all] and reboot.
+
+# No serial console or UART: coolant is on GPIO14 (UART TX idles high and
+# would switch coolant on).  Also remove console=serial0,... from cmdline.txt.
+enable_uart=0
+
+# GPIO7 (SPI CE1) is the pendant x1 input.  remora-spi drives SPI0 itself;
+# if the kernel SPI driver is enabled (dtparam=spi=on), give it CE0 only so
+# it does not claim GPIO7:
+dtoverlay=spi0-1cs
+
+# Pendant selector inputs (opto pulls the line low): input with pull-up.
+gpio=4,5,6,7,16,18,19,20,21,24=ip,pu
+
+# Pi 4 only: hold the core clock so the SPI clock stays near 12 MHz.
+#core_freq_min=500

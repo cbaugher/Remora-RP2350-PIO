@@ -45,8 +45,9 @@ COMP_PINS = {
     "not": [(r"\.in", "IN"), (r"\.out", "OUT")],
     "and2": [(r"\.in[01]", "IN"), (r"\.out", "OUT")],
     "toggle2nist": [(r"\.(in|is-on)", "IN"), (r"\.(on|off)", "OUT")],
+    "mux4": [(r"\.(in[0-3]|sel[01])", "IN"), (r"\.out", "OUT")],
 }
-COMP_FUNCS = {"pid": ".do-pid-calcs", "scale": "", "not": "", "and2": "", "toggle2nist": ""}
+COMP_FUNCS = {"pid": ".do-pid-calcs", "scale": "", "not": "", "and2": "", "toggle2nist": "", "mux4": ""}
 
 
 def remora_pins(src):
@@ -78,6 +79,7 @@ def check(board, ini_path, hal_path, comp_src, config_path):
     funcs = {"remora.read", "remora.write", "remora.update-freq",
              "motion-command-handler", "motion-controller", "hal_gpio.write", "hal_gpio.read"}
     signals = {}
+    loaded = set()
     sp_used, enc_used, in_used, out_used = set(), set(), set(), set()
 
     lines = open(hal_path).read().splitlines()
@@ -92,10 +94,21 @@ def check(board, ini_path, hal_path, comp_src, config_path):
         cmd = words[0]
         if cmd == "loadrt":
             comp = words[1]
+            if comp in loaded:
+                errors.append(f"{hal_path}:{n}: {comp} loaded twice (use one loadrt with all names)")
+            loaded.add(comp)
             m = re.search(r"names=(\S+)", line)
             if comp == "hal_gpio":
-                for g in re.search(r"outputs=(\S+)", line).group(1).split(","):
+                mo = re.search(r"outputs=(\S+)", line)
+                mi = re.search(r"inputs=(\S+)", line)
+                outs = mo.group(1).split(",") if mo else []
+                ins = mi.group(1).split(",") if mi else []
+                for g in set(outs) & set(ins):
+                    errors.append(f"{hal_path}:{n}: hal_gpio {g} is both input and output")
+                for g in outs:
                     pins.append((re.escape(f"hal_gpio.{g}-out"), "IN"))
+                for g in ins:
+                    pins.append((re.escape(f"hal_gpio.{g}-in") + "(-not)?", "OUT"))
             if comp in COMP_PINS and m:
                 for name in m.group(1).split(","):
                     for pat, d in COMP_PINS[comp]:

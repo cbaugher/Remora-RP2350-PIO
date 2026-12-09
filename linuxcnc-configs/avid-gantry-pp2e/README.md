@@ -79,12 +79,13 @@ is on, and go safe on E-stop or comms loss.
 
 ## Still to fill in
 
-- Units (`LINEAR_UNITS`, `INCREMENTS`) and every joint's `SCALE`, travel
-  (`MIN_LIMIT`/`MAX_LIMIT`), `MAX_VELOCITY`, `MAX_ACCELERATION`. Keep
-  `MAX_VELOCITY × SCALE` under 198 kHz.
+- Travel (`MIN_LIMIT`/`MAX_LIMIT`), `MAX_VELOCITY`, `MAX_ACCELERATION` for
+  each joint. Set already: units mm, `SCALE` 80.203937 steps/mm on X and both
+  Y motors, 200 on Z (and on A when fitted). The step-rate limit (198 kHz)
+  is far away: about 2,470 mm/s on X/Y and 990 mm/s on Z.
 - Drive step timing, if the drives need more than 2.5 µs step / 5 µs DIR
   setup (`"Step Length us"`, `"Dir Setup us"` in `pp2e-config.txt`).
 - Spindle speed: on/off only here. If the VFD is RS-485, a LinuxCNC VFD
   component (for example `hy_vfd` for Huanyang) can set the speed from
   `spindle.0.speed-out`.
-- A rotary: add a joint for remora joint 4 and the A- home input when it is fitted.
+- A: add a joint for remora joint 4 (`SCALE` 200) and the A- home input when it is fitted.

@@ -83,12 +83,12 @@ Units mm. `SCALE` 80.203937 steps/mm on X and both Y motors, 200 on Z (and
 on A when fitted). Travel X 0–1552, Y 0–3150, Z −300–0 (Z zero at the top,
 where it homes). X/Y 15,240 mm/min (254 mm/s) at 1,000 mm/s²; Z 5,080 mm/min
 (84.667 mm/s) at 762 mm/s²; `STEPGEN_MAXACCEL` 25 % above. Peak step rates
-20.4 kHz (X/Y) and 16.9 kHz (Z), well under the 198 kHz limit.
+20.4 kHz (X/Y) and 16.9 kHz (Z), well under the 198 kHz limit. Homing search
+and final move at 20 % of max speed (X/Y 50.8 mm/s, Z 16.933 mm/s), latch
+at 1 mm/s. Step timing 2.5 µs step / 5 µs DIR setup (fine for the drives).
 
 ## Still to fill in
 
-- Drive step timing, if the drives need more than 2.5 µs step / 5 µs DIR
-  setup (`"Step Length us"`, `"Dir Setup us"` in `pp2e-config.txt`).
 - Spindle speed: on/off only here. If the VFD is RS-485, a LinuxCNC VFD
   component (for example `hy_vfd` for Huanyang) can set the speed from
   `spindle.0.speed-out`.

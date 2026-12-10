@@ -79,10 +79,11 @@ is on, and go safe on E-stop or comms loss.
 
 ## Still to fill in
 
-- Travel (`MIN_LIMIT`/`MAX_LIMIT`), `MAX_VELOCITY`, `MAX_ACCELERATION` for
-  each joint. Set already: units mm, `SCALE` 80.203937 steps/mm on X and both
-  Y motors, 200 on Z (and on A when fitted). The step-rate limit (198 kHz)
-  is far away: about 2,470 mm/s on X/Y and 990 mm/s on Z.
+- Travel (`MIN_LIMIT`/`MAX_LIMIT`) for each axis and joint. Set already:
+  units mm; `SCALE` 80.203937 steps/mm on X and both Y motors, 200 on Z (and
+  on A when fitted); X/Y 15,240 mm/min (254 mm/s) at 1,000 mm/s², Z
+  5,080 mm/min (84.667 mm/s) at 762 mm/s² (`STEPGEN_MAXACCEL` 25 % above).
+  Peak step rates 20.4 kHz (X/Y) and 16.9 kHz (Z), well under the 198 kHz limit.
 - Drive step timing, if the drives need more than 2.5 µs step / 5 µs DIR
   setup (`"Step Length us"`, `"Dir Setup us"` in `pp2e-config.txt`).
 - Spindle speed: on/off only here. If the VFD is RS-485, a LinuxCNC VFD

@@ -46,8 +46,9 @@ COMP_PINS = {
     "and2": [(r"\.in[01]", "IN"), (r"\.out", "OUT")],
     "toggle2nist": [(r"\.(in|is-on)", "IN"), (r"\.(on|off)", "OUT")],
     "mux4": [(r"\.(in[0-3]|sel[01])", "IN"), (r"\.out", "OUT")],
+    "mux2": [(r"\.(in[01]|sel)", "IN"), (r"\.out", "OUT")],
 }
-COMP_FUNCS = {"pid": ".do-pid-calcs", "scale": "", "not": "", "and2": "", "toggle2nist": "", "mux4": ""}
+COMP_FUNCS = {"pid": ".do-pid-calcs", "scale": "", "not": "", "and2": "", "toggle2nist": "", "mux4": "", "mux2": ""}
 
 
 def remora_pins(src):

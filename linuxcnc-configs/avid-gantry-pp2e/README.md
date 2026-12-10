@@ -22,7 +22,8 @@ over Ethernet. LinuxCNC 2.9, `axis` GUI.
 | P2-14 | Spindle on/off | output 0 | `spindle.0.on` |
 | P2-17 | Flood coolant | output 1 | `iocontrol.0.coolant-flood` (M8) |
 | P2-16 | Mist coolant | output 2 | `iocontrol.0.coolant-mist` (M7) |
-| P1-1, P1-17, P2-1 | Spare outputs | outputs 3–5 | M64/M65 P0–P2 |
+| P2-1 | Spindle speed PWM, 100 Hz | PWM, SP 0 | `spindle.0.speed-out-abs` → duty |
+| P1-1, P1-17 | Spare outputs | outputs 3–4 | M64/M65 P0–P1 |
 | P2-15 | E-stop (NC to GND) | input 0 | E-stop chain |
 | P2-2 | X- limit + home | input 1 | joint.0 neg limit, home |
 | P2-4 | Y- limit + home (Y1) | input 2 | joint.1 neg limit, home |
@@ -87,9 +88,15 @@ where it homes). X/Y 15,240 mm/min (254 mm/s) at 1,000 mm/s²; Z 5,080 mm/min
 and final move at 20 % of max speed (X/Y 50.8 mm/s, Z 16.933 mm/s), latch
 at 1 mm/s. Step timing 2.5 µs step / 5 µs DIR setup (fine for the drives).
 
+Spindle: on/off on P2-14, speed PWM on P2-1 at 100 Hz (5 V from the '541),
+0 % duty at minimum speed and 100 % at 25,000 rpm. The duty is forced to 0 %
+while the spindle is off, and the board drops it to 0 % on E-stop or comms
+loss.
+
 ## Still to fill in
 
-- Spindle speed: on/off only here. If the VFD is RS-485, a LinuxCNC VFD
-  component (for example `hy_vfd` for Huanyang) can set the speed from
-  `spindle.0.speed-out`.
+- Spindle minimum speed: 0 % duty is the VFD's minimum speed. The config
+  assumes 0 rpm at 0 % and 25,000 rpm at 100 %. If 0 % is a higher speed
+  (e.g. 6,000 rpm), set `DUTY_PER_RPM` = 100 / (max − min), `DUTY_OFFSET` =
+  −min × `DUTY_PER_RPM` and `MIN_FORWARD_VELOCITY` = min in `[SPINDLE_0]`.
 - A: add a joint for remora joint 4 (`SCALE` 200) and the A- home input when it is fitted.

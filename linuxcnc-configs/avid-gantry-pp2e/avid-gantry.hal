@@ -11,7 +11,8 @@
 #   remora joint 4 = A on P1-14 / P1-16: in the board config, not fitted,
 #   not used here.
 # Outputs: output.00 spindle on P2-14, output.01 flood P2-17,
-#   output.02 mist P2-16, output.03-05 spare P1-1, P1-17, P2-1.
+#   output.02 mist P2-16, output.03-04 spare P1-1, P1-17.
+#   SP.0 spindle speed PWM on P2-1 (100 Hz, 0 % = min speed, 100 % = max).
 # Inputs (true while the pin is high / open, false when pulled to GND):
 #   input.00 E-stop P2-15 (NC to GND)
 #   input.01 X- P2-2   input.02 Y- P2-4   input.03 Y+ P2-5   input.04 Z+ P2-6
@@ -27,17 +28,21 @@
 # ---------------------------------------------------------------------------
 
 loadrt [KINS]KINEMATICS
-loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_spindles=[TRAJ]SPINDLES num_dio=3
+loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_spindles=[TRAJ]SPINDLES num_dio=2
 
 # Default board address 10.10.10.10; otherwise add board_ip=a.b.c.d
 loadrt remora-eth-3.0
 
 loadrt and2 names=estop_chain
+loadrt scale names=spindle_scale
+loadrt mux2 names=spindle_gate
 
 addf remora.read            servo-thread
 addf motion-command-handler servo-thread
 addf motion-controller      servo-thread
 addf estop_chain            servo-thread
+addf spindle_scale          servo-thread
+addf spindle_gate           servo-thread
 addf remora.update-freq     servo-thread
 addf remora.write           servo-thread
 
@@ -119,10 +124,18 @@ net z-pos-sw    <= remora.input.04.not      => joint.3.pos-lim-sw-in joint.3.hom
 # the INI when the rotary is fitted.
 
 # ---------------------------------------------------------------------------
-# Spindle (on/off only; speed is set separately, e.g. VFD over RS-485)
+# Spindle: on/off on P2-14, speed PWM on P2-1 (SP.0, duty %).
+#   duty = (rpm - MIN_RPM) x 100 / (MAX_RPM - MIN_RPM), clamped 0-100 by the
+#   board; 0 % while the spindle is off.
 # ---------------------------------------------------------------------------
 
-net spindle-on      <= spindle.0.on                 => remora.output.00
+net spindle-on      <= spindle.0.on                 => remora.output.00 spindle_gate.sel
+setp spindle_scale.gain   [SPINDLE_0]DUTY_PER_RPM
+setp spindle_scale.offset [SPINDLE_0]DUTY_OFFSET
+net spindle-rpm-abs <= spindle.0.speed-out-abs      => spindle_scale.in
+net spindle-duty-on <= spindle_scale.out            => spindle_gate.in1
+setp spindle_gate.in0 0
+net spindle-duty    <= spindle_gate.out             => remora.SP.0
 setp spindle.0.at-speed 1
 
 # ---------------------------------------------------------------------------
@@ -135,7 +148,6 @@ net coolant-mist    <= iocontrol.0.coolant-mist     => remora.output.02
 # Probe NO to GND: pin goes low (input false) on contact.
 net probe-in        <= remora.input.07.not          => motion.probe-input
 
-# Spare outputs P1-1, P1-17, P2-1 = M64/M65 P0-P2
+# Spare outputs P1-1, P1-17 = M64/M65 P0-P1
 net spare-p1-1      <= motion.digital-out-00        => remora.output.03
 net spare-p1-17     <= motion.digital-out-01        => remora.output.04
-net spare-p2-1      <= motion.digital-out-02        => remora.output.05

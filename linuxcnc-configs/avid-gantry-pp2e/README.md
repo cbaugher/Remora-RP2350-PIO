@@ -89,14 +89,12 @@ and final move at 20 % of max speed (X/Y 50.8 mm/s, Z 16.933 mm/s), latch
 at 1 mm/s. Step timing 2.5 µs step / 5 µs DIR setup (fine for the drives).
 
 Spindle: on/off on P2-14, speed PWM on P2-1 at 100 Hz (5 V from the '541),
-0 % duty at minimum speed and 100 % at 25,000 rpm. The duty is forced to 0 %
+0 % duty = 0 rpm and 100 % = 25,000 rpm (linear). The minimum recommended
+speed is 1,000 rpm: `MIN_FORWARD_VELOCITY = 1000`, so a lower S word runs at
+1,000 rpm. The duty is forced to 0 %
 while the spindle is off, and the board drops it to 0 % on E-stop or comms
 loss.
 
 ## Still to fill in
 
-- Spindle minimum speed: 0 % duty is the VFD's minimum speed. The config
-  assumes 0 rpm at 0 % and 25,000 rpm at 100 %. If 0 % is a higher speed
-  (e.g. 6,000 rpm), set `DUTY_PER_RPM` = 100 / (max − min), `DUTY_OFFSET` =
-  −min × `DUTY_PER_RPM` and `MIN_FORWARD_VELOCITY` = min in `[SPINDLE_0]`.
 - A: add a joint for remora joint 4 (`SCALE` 200) and the A- home input when it is fitted.

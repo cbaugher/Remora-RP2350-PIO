@@ -114,6 +114,37 @@ packets arrive; press E-stop reset again if LinuxCNC already gave up.
 A reboot zeroes the board's step and encoder counts. **Re-home after a board
 reboot.**
 
+## Drive-enable interlock and hardware watchdog (RP23-SV-P)
+
+The servo drives are enabled only when **both** controllers agree. The
+drive-enable opto LED's anode is driven from Pi GPIO17 (LinuxCNC `hal_gpio`,
+machine on) and its cathode is sunk by RP2354B GP2, with a 10k pull-up from
+GP2 to 3.3 V. Either side can turn the drives off on its own:
+
+| Failure | What drops drive enable |
+| --- | --- |
+| Pi, kernel or LinuxCNC hangs (GPIO17 stuck high) | RP2354B: no valid packet for 50 ms → safe state → GP2 released |
+| RP2354B hangs, resets or faults | Pi: LinuxCNC sees comms loss (3 bad packets) → `motion.enable` false → GPIO17 low, ≈3–4 ms; a reset or watchdog timeout also releases GP2 |
+| Machine off / `remora.board-enable` low | Both |
+
+GP2 is an `Output Enable` module with `"Invert": "True", "Open Drain": "True"`:
+pulled low only while the board is running with a live host and
+`remora.board-enable` set; otherwise it is an input and the pull-up turns the
+LED off — the same state as after a reset. `Output Enable` now starts every
+pin at its disabled level (no glitch at boot).
+
+**Hardware watchdog (all boards).** Once the threads run, the RP2350 watchdog
+(500 ms, `Config::watchdogTimeoutMs`) is fed from Core 0's main loop, and only
+if the servo thread and Core 1's comms loop have both run since the last feed.
+A hang in any of the three resets the chip; the boot log then reports
+`Last reset was a WATCHDOG TIMEOUT`. Deliberate reboots (Reset Pin, TFTP
+upload) stop the feeding so their delay isn't extended; flash erases feed
+before each sector. A watchdog reset zeroes step and encoder counts → re-home.
+
+The interlock is a second layer, not the safety function: a **hardwired
+E-stop circuit** (safety relay or contactor removing drive enable or drive
+power, independent of both controllers) is required.
+
 ## Encoders with inverted index (RP23-PP2-E)
 
 The PP2-E input buffers invert every input, including an encoder index.  Add

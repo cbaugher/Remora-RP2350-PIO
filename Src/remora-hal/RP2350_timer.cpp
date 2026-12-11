@@ -2,6 +2,7 @@
 #include "remora-core/thread/timerInterrupt.h"  // needed for complete type in unique_ptr<TimerInterrupt> destructor
 #include "remora-core/thread/pruThread.h"
 #include "hardware/irq.h"
+#include "hal_watchdog.h"
 #include <cstdio>
 
 RP2350_timer::RP2350_timer(uint alarmNum, bool useTimer1,
@@ -90,5 +91,9 @@ void RP2350_timer::stopTimer() {
 void RP2350_timer::timerTick() {
     if (timerOwnerPtr) {
         timerOwnerPtr->update();
+    }
+    // After update(): a module stuck inside the thread stops the beats.
+    if (heartbeatSource >= 0) {
+        hal_watchdog_heartbeat((unsigned)heartbeatSource);
     }
 }

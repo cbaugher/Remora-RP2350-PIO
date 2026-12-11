@@ -32,6 +32,7 @@ private:
     uint32_t          periodRemainder;// 1e6 % frequency
     uint32_t          fractionAcc;
     volatile bool     stopRequested;
+    int               heartbeatSource = -1;  // hal_watchdog source, -1 = none
 
     static int64_t alarmCallback(alarm_id_t id, void* user_data);
 
@@ -49,4 +50,7 @@ public:
     void startTimer()  override;
     void stopTimer()   override;
     void timerTick()   override;
+
+    // Beat this hal_watchdog source after every tick (servo thread).
+    void setWatchdogSource(int source) { heartbeatSource = source; }
 };

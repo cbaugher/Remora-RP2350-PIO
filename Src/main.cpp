@@ -15,6 +15,7 @@
 // remora-hal
 #include "remora-hal/board_led_status.h"
 #include "remora-hal/RP2350_timer.h"
+#include "remora-hal/hal_watchdog.h"
 #include "irqHandlers.h"   // gpio_irq_dispatcher, dma_irq0_handler, dma_irq1_handler
 
 #ifdef ETH_CTRL
@@ -69,6 +70,7 @@ static void core1_entry() {
     // Run comms tasks forever — polling ETH or processing SPI DMA completions.
     while (true) {
         g_commsHandler->tasks();
+        hal_watchdog_heartbeat(WDG_SRC_CORE1);
     }
 }
 
@@ -112,6 +114,7 @@ int main() {
         "SPI",
 #endif
         (unsigned long)Config::dataBuffSize);
+    hal_watchdog_report_boot();
 
     // ---------------------------------------------------------------------------
     // Construct the communications interface
@@ -152,6 +155,9 @@ int main() {
 
     auto serialTimer = std::make_unique<RP2350_timer>(
         0, true, Config::pruSerialFreq, nullptr, 0x80);
+
+    // The servo thread is a watchdog heartbeat source (see hal_watchdog.h).
+    servoTimer->setWatchdogSource(WDG_SRC_SERVO);
 
     // ---------------------------------------------------------------------------
     // Construct the Remora engine and run

@@ -4,12 +4,14 @@
 #include "hardware/sync.h"
 #include "hardware/watchdog.h"
 #include "platform_configuration.h"
+#include "hal_watchdog.h"
 
 // System reset using the watchdog peripheral.
 // Equivalent to STM32's HAL_NVIC_SystemReset().
 // 500 ms delay lets the USB CDC TX buffer drain before the chip resets;
 // without it all printf output after the reboot decision is silently dropped.
-#define pru_reboot()    watchdog_reboot(0, 0, 500)
+// hal_reboot() also stops the watchdog feeding so the delay isn't extended.
+#define pru_reboot()    hal_reboot(500)
 
 // Flash lock/unlock.
 // unlock_flash() returns 0 (HAL_OK) so remora-core's TFTP handler compiles.

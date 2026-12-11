@@ -16,8 +16,8 @@
 #endif
 
 #ifndef HAL_NVIC_SystemReset
-#  include "hardware/watchdog.h"
-#  define HAL_NVIC_SystemReset() watchdog_reboot(0, 0, 0)
+#  include "../hal_watchdog.h"
+#  define HAL_NVIC_SystemReset() hal_reboot(0)
 #endif
 
 // GPIO mode constants — must match remora-core's convention:

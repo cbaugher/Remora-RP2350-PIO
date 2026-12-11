@@ -5,6 +5,7 @@
 		{"Thread": "Servo", "Frequency": 1000}
 	],
 	"Modules": [
+		{"Thread": "Servo", "Type": "Output Enable", "Comment": "Drive-enable interlock: GP2 sinks the drive-enable opto cathode (anode on Pi GPIO17, 10k pull-up)", "Pin": "GP2", "Invert": "True", "Open Drain": "True"},
 		{"Thread": "Servo", "Type": "Reset Pin", "Comment": "Reset request from Pi GPIO25", "Pin": "GP15", "Modifier": "Pull Down"},
 		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM X command", "PWM Pin": "GP0", "Hardware PWM": "True", "SP[i]": 0, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},
 		{"Thread": "Servo", "Type": "PWM", "Comment": "PWM Y command", "PWM Pin": "GP29", "Hardware PWM": "True", "SP[i]": 1, "Variable Freq": "False", "Period us": 500, "Safe Duty": 50},

@@ -47,18 +47,21 @@ static void __not_in_flash_func(rp2350_flash_write_page)(uint32_t flash_offset,
 // ---------------------------------------------------------------------------
 
 void mass_erase_flash_sector(uint32_t page_index) {
+    hal_watchdog_feed_raw();    // erase stops both cores for up to ~400 ms
     rp2350_flash_erase_sector(page_index * FLASH_SECTOR_SIZE);
 }
 
 void mass_erase_config_storage() {
     // JSON_STORAGE is 16 KB = 4 × 4 KB sectors
     for (uint32_t i = 0; i < 4; i++) {
+        hal_watchdog_feed_raw();    // each erase stops both cores for up to ~400 ms
         rp2350_flash_erase_sector(Platform_Config::JSON_STORAGE_OFFSET + i * FLASH_SECTOR_SIZE);
     }
 }
 
 void mass_erase_upload_storage() {
     for (uint32_t i = 0; i < 4; i++) {
+        hal_watchdog_feed_raw();    // each erase stops both cores for up to ~400 ms
         rp2350_flash_erase_sector(Platform_Config::JSON_UPLOAD_OFFSET + i * FLASH_SECTOR_SIZE);
     }
 }

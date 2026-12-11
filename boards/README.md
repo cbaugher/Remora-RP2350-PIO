@@ -114,10 +114,11 @@ packets arrive; press E-stop reset again if LinuxCNC already gave up.
 A reboot zeroes the board's step and encoder counts. **Re-home after a board
 reboot.**
 
-## Drive-enable interlock and hardware watchdog (RP23-SV-P)
+## Drive-enable interlock and hardware watchdog (RP23-SV-P, RP23-ST-P)
 
 The servo drives are enabled only when **both** controllers agree. The
-drive-enable opto LED's anode is driven from Pi GPIO17 (LinuxCNC `hal_gpio`,
+drive-enable opto LED's anode (SV-P drive enable; ST-P J302 drive enable) is
+driven from Pi GPIO17 (LinuxCNC `hal_gpio`,
 machine on) and its cathode is sunk by an N-MOSFET (e.g. 2N7002) whose gate is
 driven by RP2354B GP2, with a 4.7k gate pull-down to GND. The FET (rather than
 the LED cathode straight on GP2) keeps the drives off when the RP2354B is

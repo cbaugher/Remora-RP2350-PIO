@@ -6,6 +6,7 @@
 	],
 	"Modules": [
 		{"Thread": "Servo", "Type": "Reset Pin", "Comment": "Reset request from Pi GPIO25", "Pin": "GP15", "Modifier": "Pull Down"},
+		{"Thread": "Servo", "Type": "Output Enable", "Comment": "Drive-enable interlock (as RP23-SV-P): GP2 high turns on the N-MOSFET sinking the drive-enable opto cathode (anode on Pi GPIO17); released = gate pull-down = off", "Pin": "GP2", "Invert": "False", "Open Drain": "True"},
 		{"Thread": "Servo", "Type": "Output Enable", "Comment": "SN74LV8T541 OE (GPIO22, active low)", "Pin": "GP22", "Invert": "True"},
 		{"Thread": "Servo", "Type": "QEI", "Comment": "Spindle encoder (J205)", "ChA Pin": "GP23", "ChB Pin": "GP24", "Index Pin": "GP27", "Enable Index": "True", "Encoder[i]": 0, "Modifier": "Pull None"},
 		{"Thread": "Servo", "Type": "QEI", "Comment": "MPG (J210)", "ChA Pin": "GP25", "ChB Pin": "GP26", "Enable Index": "False", "Encoder[i]": 1, "Modifier": "Pull None"},
@@ -13,7 +14,7 @@
 		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint1 (Y) J2", "Joint Number": 1, "Step Pin": "GP11", "Direction Pin": "GP10", "Enable Pin": "GP9", "Step Length us": 2.5, "Dir Setup us": 5.0},
 		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint2 (Z) J3", "Joint Number": 2, "Step Pin": "GP8", "Direction Pin": "GP7", "Enable Pin": "GP6", "Step Length us": 2.5, "Dir Setup us": 5.0},
 		{"Thread": "Servo", "Type": "PIO Stepgen", "Comment": "Joint3 (A) J4", "Joint Number": 3, "Step Pin": "GP5", "Direction Pin": "GP4", "Enable Pin": "GP3", "Step Length us": 2.5, "Dir Setup us": 5.0},
-		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint4 (B) J5, software (PIO full on SPI builds)", "Joint Number": 4, "Step Pin": "GP2", "Direction Pin": "GP1", "Enable Pin": "GP0", "Step Ticks": 1, "Dir Setup Ticks": 1},
+		{"Thread": "Base", "Type": "Stepgen", "Comment": "Joint4 (B) J5, software (PIO full on SPI builds)", "Joint Number": 4, "Step Pin": "GP28", "Direction Pin": "GP1", "Enable Pin": "GP0", "Step Ticks": 1, "Dir Setup Ticks": 1},
 		{"Thread": "Servo", "Type": "PWM", "Comment": "Spindle PWM (0-10V + J401.1)", "PWM Pin": "GP33", "Hardware PWM": "True", "SP[i]": 0, "Variable Freq": "False", "Period us": 500, "Safe Duty": 0, "Drive mA": 8},
 		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle FWD (J401)", "Pin": "GP20", "Mode": "Output", "Data Bit": 0, "Invert": "False", "Modifier": "Pull None"},
 		{"Thread": "Servo", "Type": "Digital Pin", "Comment": "Spindle REV (J401)", "Pin": "GP21", "Mode": "Output", "Data Bit": 1, "Invert": "False", "Modifier": "Pull None"},

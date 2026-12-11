@@ -2,6 +2,8 @@
 # RP2354B, 2 MB in-package flash, SPI slave to the Raspberry Pi (PIO SPI),
 # no SD card, no status LED.  Config lives in flash; the default is
 # boards/RP23-ST-P/config.txt, compiled in.
+# GP2 = drive-enable interlock (same as the RP23-SV-P); STEP_B moved GP2 -> GP28
+# (2026-12-11, PCB change).
 
 set(REMORA_PICO_BOARD raspicnc_rp2354b)
 set(REMORA_STATUS_LED_GPIO -1)

@@ -118,8 +118,11 @@ reboot.**
 
 The servo drives are enabled only when **both** controllers agree. The
 drive-enable opto LED's anode is driven from Pi GPIO17 (LinuxCNC `hal_gpio`,
-machine on) and its cathode is sunk by RP2354B GP2, with a 10k pull-up from
-GP2 to 3.3 V. Either side can turn the drives off on its own:
+machine on) and its cathode is sunk by an N-MOSFET (e.g. 2N7002) whose gate is
+driven by RP2354B GP2, with a 4.7k gate pull-down to GND. The FET (rather than
+the LED cathode straight on GP2) keeps the drives off when the RP2354B is
+unpowered: a dead GP2 would otherwise sink the LED current through its
+protection diode. Either side can turn the drives off on its own:
 
 | Failure | What drops drive enable |
 | --- | --- |
@@ -127,10 +130,12 @@ GP2 to 3.3 V. Either side can turn the drives off on its own:
 | RP2354B hangs, resets or faults | Pi: LinuxCNC sees comms loss (3 bad packets) → `motion.enable` false → GPIO17 low, ≈3–4 ms; a reset or watchdog timeout also releases GP2 |
 | Machine off / `remora.board-enable` low | Both |
 
-GP2 is an `Output Enable` module with `"Invert": "True", "Open Drain": "True"`:
-pulled low only while the board is running with a live host and
-`remora.board-enable` set; otherwise it is an input and the pull-up turns the
-LED off — the same state as after a reset. `Output Enable` now starts every
+GP2 is an `Output Enable` module with `"Invert": "False", "Open Drain": "True"`:
+driven high only while the board is running with a live host and
+`remora.board-enable` set; otherwise it is an input and the gate pull-down
+turns the FET and LED off — the same state as after a reset, a watchdog
+timeout or with the RP2354B unpowered. (The 4.7k pull-down also holds the pin
+low against RP2350 erratum E9.) `Output Enable` now starts every
 pin at its disabled level (no glitch at boot).
 
 **Hardware watchdog (all boards).** Once the threads run, the RP2350 watchdog

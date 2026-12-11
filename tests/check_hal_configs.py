@@ -29,7 +29,7 @@ COMMON = [
     (r"axis\.[xyzabc]\.jog-(counts)", "IN"), (r"axis\.[xyzabc]\.jog-enable", "IN"),
     (r"axis\.[xyzabc]\.jog-scale", "IN"),
     (r"motion\.motion-enabled", "OUT"), (r"motion\.digital-out-\d\d", "OUT"),
-    (r"motion\.analog-out-\d\d", "OUT"), (r"motion\.probe-input", "IN"),
+    (r"motion\.analog-out-\d\d", "OUT"), (r"motion\.(probe-input|enable)", "IN"),
     (r"spindle\.0\.(forward|reverse|on)", "OUT"), (r"spindle\.0\.speed-out-abs", "OUT"),
     (r"spindle\.0\.(revs|speed-in|at-speed)", "IN"), (r"spindle\.0\.index-enable", "IO"),
     (r"iocontrol\.0\.(user-enable-out|user-request-enable|coolant-flood|coolant-mist)", "OUT"),

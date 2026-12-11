@@ -53,10 +53,12 @@ setp remora.enable 1
 # reset retries it.
 net user-request-enable <= iocontrol.0.user-request-enable => remora.reset
 
+# motion.enable drops the machine in the same servo cycle (drive enable
+# and outputs off within a few ms); iocontrol alone polls every 100 ms.
 # E-stop: normally closed to GND, so the pin is low (input false) while OK.
 net eth-status          <= remora.status        => estop_chain.in0
 net estop-loop-ok       <= remora.input.00.not  => estop_chain.in1
-net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
+net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in motion.enable
 
 # Outputs (step/dir, P1/P2 outputs via the '541 OE) leave the board's safe
 # state only while the machine is on.

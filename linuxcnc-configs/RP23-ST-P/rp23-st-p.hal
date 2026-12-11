@@ -58,10 +58,12 @@ addf hal_gpio.write         servo-thread
 net user-enable-out     <= iocontrol.0.user-enable-out      => remora.SPI-enable
 net user-request-enable <= iocontrol.0.user-request-enable  => remora.SPI-reset
 
+# motion.enable drops the machine in the same servo cycle (drive enable
+# and outputs off within a few ms); iocontrol alone polls every 100 ms.
 # E-stop loop: normally closed, opto ON while the loop is closed.
 net spi-status          <= remora.SPI-status    => estop_chain.in0 spi_down.in
 net estop-loop-ok       <= remora.input.00      => estop_chain.in1
-net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in
+net estop-ok            <= estop_chain.out      => iocontrol.0.emc-enable-in motion.enable
 
 # Board outputs (step/dir/EN via the '541 OE, spindle PWM, FWD/REV) leave
 # their safe state only while the machine is on.

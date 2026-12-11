@@ -37,7 +37,7 @@ Headers: `rd02` (0x72643032) read request, `wr02` (0x77723032) write,
   replies; on SPI the reply is prepared before the request arrives, so the
   echo lags and is informational.
 - **Safe state.** Outputs are safe unless the board has had a valid packet
-  within 100 ms *and* the host sets `flags` bit 0 (`remora.board-enable`).
+  within 50 ms (`Config::commsTimeoutMs`) *and* the host sets `flags` bit 0 (`remora.board-enable`).
   Safe means: PWM at each module's `"Safe Duty"` (50% for the RP23-SV-P axis
   outputs = 0 V), digital outputs at their logical off state, stepgens and
   sigma-delta outputs off, `Output Enable` pins disabled.

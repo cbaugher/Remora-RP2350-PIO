@@ -10,12 +10,12 @@ static uint32_t timeoutMs = 0;
 static volatile bool running = false;
 static volatile bool rebooting = false;
 
-void hal_watchdog_start(uint32_t timeout_ms)
+void hal_watchdog_start()
 {
     // Armed here; enabled by hal_watchdog_service() once every source has
     // beaten at least once, so a slow Core 1 start (W5500 link-up) can't
     // cause a reset loop.
-    timeoutMs = timeout_ms;
+    timeoutMs = HAL_WATCHDOG_TIMEOUT_MS;
 }
 
 static bool allSourcesBeat()

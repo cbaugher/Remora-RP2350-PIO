@@ -114,6 +114,7 @@ FetchContent_MakeAvailable(ArduinoJson)
 # ---- remora-core sources (platform-agnostic) ----
 set(REMORA_CORE_SOURCES
     Src/remora-core/remora.cpp
+    Src/remora-core/halHooks.cpp
     Src/remora-core/comms/commsInterface.cpp
     Src/remora-core/comms/packetCrc.cpp
     Src/remora-core/thread/pruThread.cpp
@@ -130,7 +131,6 @@ set(REMORA_CORE_SOURCES
     Src/remora-core/modules/pwm/pwm.cpp
     Src/remora-core/modules/qei/qei.cpp
     Src/remora-core/modules/outputEnable/outputEnable.cpp
-    Src/remora-core/modules/pioStepgen/pioStepgen.cpp
     Src/remora-core/modules/sigmaDelta/sigmaDelta.cpp
     Src/remora-core/modules/stepgen/stepgen.cpp
     Src/remora-core/modules/softEncoder/softEncoder.cpp
@@ -168,6 +168,8 @@ set(REMORA_HAL_SOURCES
     Src/remora-hal/board_led_status.cpp
     Src/remora-hal/hal_utils.cpp
     Src/remora-hal/hal_watchdog.cpp
+    Src/remora-hal/hal_hooks.cpp
+    Src/remora-hal/modules/pioStepgen/pioStepgen.cpp
     Src/remora-hal/RP2350_timer.cpp
 )
 

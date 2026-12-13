@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "../remora-core/halHooks.h"   // hal_watchdog_start / hal_watchdog_service
 
 /*
  * Hardware watchdog with heartbeats.
@@ -25,15 +26,19 @@ enum WatchdogSource : unsigned {
     WDG_SRC_COUNT
 };
 
-// Arm the watchdog.  It is enabled on the first hal_watchdog_service() pass
-// after every source has beaten once.  Call once the threads are running.
-void hal_watchdog_start(uint32_t timeout_ms);
+// Timeout.  Must exceed the longest flash sector erase (~400 ms worst case;
+// the erase code feeds before each sector).
+constexpr uint32_t HAL_WATCHDOG_TIMEOUT_MS = 500;
+
+// hal_watchdog_start() (remora-core hook, called once the threads run) arms
+// the watchdog; it is enabled on the first hal_watchdog_service() pass after
+// every source has beaten once.
 
 // Record a heartbeat from one source (single writer per source).
 void hal_watchdog_heartbeat(unsigned source);
 
-// Core 0 main loop: feed if every source has beaten since the last feed.
-void hal_watchdog_service();
+// hal_watchdog_service() (remora-core hook, Core 0 main loop): feed if every
+// source has beaten since the last feed.
 
 // Feed unconditionally (before long flash erases, which stop both cores).
 void hal_watchdog_feed_raw();

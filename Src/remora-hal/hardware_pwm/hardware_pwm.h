@@ -44,9 +44,6 @@ public:
 
     void changePeriod(uint32_t newPeriodUs);
 
-    // Pad drive strength in mA: 2, 4 (reset default), 8 or 12.  Returns false
-    // for any other value (pad left unchanged).
-    bool setDriveStrength(int mA);
     void changePulsewidth(float newDutyPercent);
 
     // Snake-case aliases for compatibility with remora-core's PWM module

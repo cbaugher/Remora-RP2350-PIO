@@ -1630,18 +1630,11 @@ void     WIZCHIP_WRITE_BUF(uint32_t AddrSel, uint8_t* pBuf, uint16_t len);
  * @brief Get @ref VERSIONR register
  * @return uint8_t. Value of @ref VERSIONR register.
  */
-#ifdef W5500_CLONE_CHIP
-// Clone chip workaround: common W5500 clone silicon returns VERSIONR = 0x03
-// instead of the genuine WIZnet value 0x04.  Normalise 0x03 → 0x04 so that
-// wizchip_check() (which halts on any value != 0x04) passes on clone hardware.
-// Controlled by the W5500_CLONE_CHIP CMake option in CMakeLists.txt.
-#define getVERSIONR() \
-		({ uint8_t _v = WIZCHIP_READ(VERSIONR); (_v == 0x03u) ? 0x04u : _v; })
-#else
-// Genuine WIZnet W5500: VERSIONR always reads 0x04 — pass through directly.
+// Returns the raw VERSIONR register value.
+// Genuine WIZnet W5500 returns 0x04; common clone silicon returns 0x03.
+// wizchip_check() accepts both values and records which was seen.
 #define getVERSIONR() \
 		WIZCHIP_READ(VERSIONR)
-#endif
 
 /////////////////////////////////////
 

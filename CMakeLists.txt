@@ -46,27 +46,6 @@ set(PICO_CXX_ENABLE_EXCEPTIONS 1)
 
 pico_sdk_init()
 
-# ---- W5500 chip variant ----
-# Common clone W5500 silicon (non-WIZnet third-party) differs from the genuine
-# WIZnet W5500 in two ways that require build-time workarounds:
-#   1. VERSIONR register returns 0x03 instead of 0x04.
-#   2. Issuing a software PHY reset (ctlwizchip CW_RESET_PHY) immediately before
-#      the MACRAW socket OPEN command causes the socket to latch at an undefined
-#      status (0x0c) instead of SOCK_MACRAW (0x42), silently disabling all frame
-#      reception.  The hardware RST-pin reset in wizchip_initialize() already
-#      handles PHY init, so the software reset is simply skipped on clone chips.
-#
-# Set W5500_CLONE_CHIP=OFF on the cmake command line (or in CMakePresets.json)
-# when building for a board fitted with genuine WIZnet W5500 silicon.
-option(W5500_CLONE_CHIP
-    "Target a W5500 clone chip (3rd-party silicon: VERSIONR=0x03, breaks on SW PHY reset before MACRAW open). ON=clone, OFF=genuine WIZnet."
-    ON)
-
-if(W5500_CLONE_CHIP)
-    message(STATUS "W5500 chip variant: clone (VERSIONR normalisation + SW PHY reset suppressed)")
-else()
-    message(STATUS "W5500 chip variant: genuine WIZnet W5500")
-endif()
 
 # ---- no-OS-FatFS-SD-SPI-RPi-Pico (SPI build only — SD card config loader) ----
 # Submodule must be present at lib/no-OS-FatFS-SD-SPI-RPi-Pico.
@@ -320,7 +299,6 @@ function(remora_add_firmware target comms config)
             SPI_CS_GPIO=${REMORA_W5500_CS_GPIO}
             WIZ_RST_GPIO=${REMORA_W5500_RST_GPIO}
             W5500_SPI_HZ=${REMORA_W5500_SPI_HZ}
-            $<$<BOOL:${W5500_CLONE_CHIP}>:W5500_CLONE_CHIP>
         )
     else()
         message(FATAL_ERROR "${target}: comms must be SPI or ETH, got '${comms}'")

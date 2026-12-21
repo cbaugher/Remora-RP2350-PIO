@@ -1,6 +1,7 @@
 # AvidCNC gantry router on a RasPiCNC RP23-PP2-E — LinuxCNC 2.9 HAL
 #
-# Board firmware: remora_rp23_pp2_e.uf2 with pp2e-config.txt (this folder).
+# Board firmware: remora_rp23_pp2_e.uf2 with pp2e-config.txt (this folder),
+# which has the same pin map as the firmware's built-in default.
 # Host component: remora-eth-3.0 (remora-eth/, install with halcompile).
 #
 # Joints (trivkins coordinates=XYYZ, gantry Y on two motors):

@@ -5,7 +5,7 @@ over Ethernet. LinuxCNC 2.9, `axis` GUI.
 
 | File | What it is |
 | --- | --- |
-| `pp2e-config.txt` | Board config (JSON) for the PP2-E firmware `remora_rp23_pp2_e.uf2` |
+| `pp2e-config.txt` | Board config (JSON) for the PP2-E firmware `remora_rp23_pp2_e.uf2`. Same pin map as the firmware's built-in default, so loading it is optional |
 | `avid-gantry.ini` | LinuxCNC INI (placeholder machine values) |
 | `avid-gantry.hal` | LinuxCNC HAL |
 | `custom_postgui.hal`, `tool.tbl` | Empty post-GUI HAL, example tool table |

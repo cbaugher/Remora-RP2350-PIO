@@ -9,7 +9,7 @@ config in `boards/<board>/config.txt`. If you change one, change the other.
 | --- | --- | --- | --- |
 | `RP23-SV-P/` | Servo board, Pi HAT | `remora-spi` | X Y Z A B analog servo, PID in LinuxCNC |
 | `RP23-ST-P/` | Stepper board, Pi HAT | `remora-spi` | X Y Z A (PIO, 198 kHz) + B (software, 20 kHz) |
-| `RP23-PP2-E/` | Ethernet board, any PC | `remora-eth-3.0` | X Y Z A (PIO, 198 kHz) |
+| `RP23-PP2-E/` | Ethernet board, any PC | `remora-eth-3.0` | Gantry X Y Y Z (PIO, 198 kHz); A on P1-14/16 in the board config |
 
 The files at this level (`remora-xyz.*`, `remora-xy-*`) are the older generic
 test configs.
@@ -94,10 +94,19 @@ LinuxCNC: INI keys, pin names, function names, signal writers and board slots.
 
 ## RP23-PP2-E
 
-- Default port use (edit to suit the breakout board): P1-1 spindle on, P1-14
-  drive enable, P1-16 flood, P1-17 spindle CCW, P1-10 E-stop, P1-11/12/13
-  X/Y/Z limit+home, P1-15 A limit (unused), P2-2 probe, P2 outputs = `M64/M65 P0–P3`.
+- Default port use is the AvidCNC gantry map (board default since 2026-12-21;
+  each other machine gets its own config folder with its own board config):
+  - P1-2/3 X, P1-4/5 Y1, P1-8/9 Y2, P1-6/7 Z, P1-14/16 A (step/dir, PIO Stepgen).
+  - Outputs: P2-14 spindle on, P2-17 flood, P2-16 mist, P2-1 spindle speed
+    PWM (100 Hz, `SP.0`), P1-1 / P1-17 spare (`M64/M65 P0–P1`).
+  - Inputs: P2-15 E-stop (NC to GND), P2-2 X-, P2-4 Y-, P2-5 Y+, P2-6 Z+,
+    P2-3 A-, P2-7 Y2- (limit/home), P2-9 probe; P1-10..13, P1-15, P2-8,
+    P2-10..13 spare.
+- The starter config is a gantry (`trivkins coordinates=XYYZ`, synchronized Y
+  homing for squaring). For a single-motor Y, delete joint 2 from the board
+  config, renumber Z to joint 2 and use `coordinates=XYZ` with 3 joints.
 - Inputs follow the header level (`input.NN` true while the pin is high or
-  open). Normally closed switches to GND read false while OK.
-- No spindle speed output in the default board config. Add a `PWM` module
-  on a spare output if needed.
+  open). Sensors that pull low when tripped use the `.not` pin.
+- Spindle speed: duty = (rpm − min) × 100 / (max − min) via `scale`
+  (`[SPINDLE_0]DUTY_PER_RPM`, `DUTY_OFFSET`), forced to 0 % while the spindle
+  is off. Set the PWM frequency with `"Period us"` in the board config.

@@ -167,8 +167,19 @@ a Digital Pin may use the same GPIOs.
 
 ## RP23-PP2-E default config
 
-The PP2-E `config.txt` is a starter layout (SmoothStepper-style P1: X/Y/Z/A
-step/dir on pins 2–9 as `PIO Stepgen`, 2.5 µs step / 5 µs dir setup; all
-P1/P2 inputs inverted for the 74LVC14; output buffers enabled through GPIO26
-only while the board is enabled).  Check it against your wiring and drivers
-before use.
+The PP2-E `config.txt` uses the AvidCNC gantry pin map (also
+`linuxcnc-configs/avid-gantry-pp2e/pp2e-config.txt`):
+
+- `PIO Stepgen` joints, 2.5 µs step / 5 µs dir setup: 0 X P1-2/3, 1 Y1 P1-4/5,
+  2 Y2 P1-8/9, 3 Z P1-6/7, 4 A P1-14/16.
+- Outputs: data bit 0 spindle on P2-14, 1 flood P2-17, 2 mist P2-16,
+  3 spare P1-1, 4 spare P1-17. Spindle speed `PWM` on P2-1 (GP33), `SP[i]` 0,
+  100 Hz (`"Period us": 10000`), `"Safe Duty": 0`.
+- Inputs (all inverted for the 74LVC14, so bits follow the header level):
+  0 E-stop P2-15, 1 X- P2-2, 2 Y- P2-4, 3 Y+ P2-5, 4 Z+ P2-6, 5 A- P2-3,
+  6 Y2- P2-7, 7 probe P2-9, 8–17 spare (P1-10..13, P1-15, P2-8, P2-10..13).
+- Output buffers enabled through GPIO26 only while the board is enabled.
+
+Other machines: put a board config next to the machine's LinuxCNC config and
+load it with `tools/make_config_uf2.py` or TFTP.  Check it against your wiring
+and drivers before use.

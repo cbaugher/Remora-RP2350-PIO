@@ -1,14 +1,20 @@
 # AvidCNC gantry router on the RP23-PP2-E
 
 Machine config for a 3-axis AvidCNC gantry driven by a RasPiCNC RP23-PP2-E
-over Ethernet. LinuxCNC 2.9, `axis` GUI.
+over Ethernet. LinuxCNC 2.9, FlexGUI operator screen (see "Operator screen").
 
 | File | What it is |
 | --- | --- |
 | `pp2e-config.txt` | Board config (JSON) for the PP2-E firmware `remora_rp23_pp2_e.uf2`. Same pin map as the firmware's built-in default, so loading it is optional |
 | `avid-gantry.ini` | LinuxCNC INI (placeholder machine values) |
 | `avid-gantry.hal` | LinuxCNC HAL |
-| `custom_postgui.hal`, `tool.tbl` | Empty post-GUI HAL, example tool table |
+| `avid-gantry.ui` | FlexGUI screen (Qt Designer file; edit it in Qt Designer) |
+| `avid-gantry.qss` | Screen stylesheet (dark) |
+| `avid_gantry_ui.py` | FlexGUI user module: gantry status, squareness calculator, XYYZ jog fix |
+| `custom_postgui.hal` | Connects the screen's indicator pins (`flexhal.*`) to the machine signals |
+| `subroutines/touch_plate_z.ngc` | Touch-plate Z routine `o<touch_plate_z>` |
+| `linuxcnc.var` | Starter parameter file with the touch-plate settings #3000–#3004 |
+| `tool.tbl` | Example tool table |
 
 ## Pin map
 
@@ -76,7 +82,64 @@ is on, and go safe on E-stop or comms loss.
 3. Host: `sudo halcompile --install remora-eth/remora-eth-3.0.c`. Give the
    PC's network port a static address on 10.10.10.x. If the board uses
    another address, add `board_ip=...` to the `loadrt remora-eth-3.0` line.
-4. Copy this folder to `~/linuxcnc/configs/` and run `linuxcnc avid-gantry.ini`.
+4. FlexGUI (2.1 or later, Qt6): `sudo apt install flexgui` after adding its
+   apt repository (https://gnipsel.com/linuxcnc/flexgui/install.html), or the
+   `.deb` from https://github.com/jethornton/flexgui/releases.
+5. Copy this folder to `~/linuxcnc/configs/` and run `linuxcnc avid-gantry.ini`.
+   If the folder already has a `linuxcnc.var` (work offsets), don't overwrite
+   it: add the five `3000`–`3004` lines from this one to it instead. FlexGUI
+   refuses to start the touch-plate settings without them.
+
+## Operator screen (FlexGUI)
+
+Layout for a monitor and mouse: top bar (E-stop, power, Home All, file,
+cycle start / hold / stop, state, PP2-E link and E-stop loop lamps), left
+column (work and machine DRO with Zero and Home buttons, jog, overrides),
+centre (tool path plot and G-code), and tabs on the right:
+
+- **Spindle**: on (CW only, reverse disabled), off, speed 1,000–25,000 rpm
+  with presets, programmed and overridden speed, the PWM duty going to the
+  VFD (for calibrating `DUTY_PER_RPM`), relay lamp; flood and mist.
+- **Touch Plate**: Enable Probing (also blocks the spindle and MDI), a
+  PLATE CONTACT lamp for testing the clip, the plate settings (thickness,
+  search distance, search and latch feed, retract; stored in `linuxcnc.var`)
+  and Touch Off Z. The routine searches down, backs off 2 mm, re-touches at
+  the latch feed, sets Z so the contact point equals the plate thickness
+  (overshoot after the trip is subtracted, from `#5063`), and retracts.
+  `G38.2` stops with an error if the plate is already touching or no contact
+  is made within the search distance. Keep the latch feed low (≤ 50 mm/min):
+  the probe input reaches LinuxCNC through the 1 kHz servo thread, so the
+  trip is recorded within about 1–3 ms.
+- **Gantry**: lamps for X-, Z+, Y1-, Y2- and Y+ switches and for Y1/Y2
+  homed; Y1/Y2 following error; both `HOME_OFFSET`s from the INI; the
+  racking the last Home corrected (from `joint.N.motor-offset`, which counts
+  from the PP2-E power-up: Y2 ahead or behind Y1 at that time); and a
+  squareness calculator. Cut a W × H rectangle, measure diagonal A (X min,
+  Y min to X max, Y max) and B (X max, Y min to X min, Y max), enter the Y1
+  to Y2 drive spacing and which side Y2 is on. It gives the skew and the new
+  `[JOINT_2] HOME_OFFSET` (a larger value moves Y2 back toward its switch).
+  Edit the INI, restart, home and cut again to confirm.
+- **MDI**: MDI line and history, set X/Y/Z to a value in any work offset,
+  G54–G59.
+- **Tools**: tool in spindle, change tool, tool table. M6 opens FlexGUI's
+  built-in manual tool change prompt (`MANUAL_TOOL_CHANGE = True`; it wires
+  `iocontrol.0.tool-*` itself, so don't load `hal_manualtoolchange`). Touch
+  off Z on the plate after each change.
+- **Messages**: errors, information, Show HAL / HAL Meter / HAL Scope.
+
+Jogging: buttons or Ctrl + arrows (X/Y) and Ctrl + PgUp/PgDn (Z), Shift for
+fast; Ctrl + number picks the step. Y can't be jogged before homing:
+LinuxCNC refuses joint-mode jogs on joints with a negative `HOME_SEQUENCE`,
+so the two Y motors only jog together after Home All. FlexGUI maps axis
+letters to joints by counting unique letters, which sends Z jogs to joint 2
+(Y2) on an XYYZ machine; `avid_gantry_ui.py` rebuilds the map from
+`coordinates=XYYZ` so Z (joint 3) and X jog before homing. Don't add
+FlexGUI's Machine > Homing menu: it has the same joint numbering issue.
+
+To change the screen, open `avid-gantry.ui` in Qt Designer (`designer6`).
+FlexGUI finds widgets by object name and dynamic properties; see
+https://gnipsel.com/linuxcnc/flexgui/. To go back to AXIS, see the comment
+above `[DISPLAY]` in the INI.
 
 ## Machine values
 
@@ -97,4 +160,9 @@ loss.
 
 ## Still to fill in
 
+- Plate thickness: measure the plate and set it on the Touch Plate tab.
+- Y2 side and drive spacing for the squareness calculator (Gantry tab).
+- `spindle.0.at-speed` is tied true, so a program starts cutting as soon as
+  M3 is sent. Add a G4 dwell after M3 in the post, or a `timedelay` on
+  at-speed, to cover the VFD's spin-up.
 - A: add a joint for remora joint 4 (`SCALE` 200) and the A- home input when it is fitted.

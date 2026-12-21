@@ -1,3 +1,23 @@
-# Commands run after the GUI has loaded (pyvcp/gladevcp pins exist here).
-# Example: MPG axis selector from a pyvcp panel
-#   net mpg-sel-x <= pyvcp.mpg-x
+# FlexGUI post-GUI HAL: connects the flexhal.* indicator pins on the
+# avid-gantry.ui screen to signals from avid-gantry.hal.  Runs after the GUI
+# has created its pins.
+
+# Top bar
+net eth-status          => flexhal.pp2e-link
+net estop-loop-ok       => flexhal.estop-loop
+
+# Spindle tab
+net spindle-on          => flexhal.spindle-relay
+net spindle-duty        => flexhal.spindle-duty
+
+# Touch Plate tab (true while the bit touches the plate)
+net probe-in            => flexhal.probe-contact
+
+# Gantry tab: switch states (true = tripped) and Y1/Y2 homed
+net x-neg-sw            => flexhal.x-home
+net z-pos-sw            => flexhal.z-home
+net y1-neg-sw           => flexhal.y1-home
+net y2-neg-sw           => flexhal.y2-home
+net y-pos-sw            => flexhal.y-max
+net y1-homed            joint.1.homed => flexhal.y1-homed
+net y2-homed            joint.2.homed => flexhal.y2-homed

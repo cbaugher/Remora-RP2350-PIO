@@ -1,0 +1,217 @@
+/* Avid gantry (RP23-PP2-E) - FlexGUI stylesheet, dark, for a monitor + mouse */
+
+QMainWindow, QWidget {
+	color: #e0e0e0;
+	background-color: #16181c;
+	font-size: 11pt;
+}
+
+QGroupBox {
+	font-weight: bold;
+	border: 1px solid #3c4048;
+	border-radius: 6px;
+	margin-top: 10px;
+	padding: 6px 4px 4px 4px;
+}
+
+QGroupBox::title {
+	subcontrol-origin: margin;
+	left: 8px;
+	padding: 0 4px;
+	color: #9ecbff;
+}
+
+QFrame#top_frame {
+	border: 1px solid #3c4048;
+	border-radius: 6px;
+}
+
+/* Status labels (FlexGUI fills them in) */
+QLabel[role="status"] {
+	background-color: #0d0f12;
+	border: 1px solid #30343b;
+	border-radius: 4px;
+	padding: 2px 6px;
+	font-family: "DejaVu Sans Mono", monospace;
+}
+
+QLabel[objectName^="dro_lb_"] {
+	font-size: 18pt;
+	font-weight: bold;
+	color: #7CFC9A;
+	min-width: 150px;
+}
+
+QLabel[objectName^="actual_lb_"], QLabel[objectName^="dtg_lb_"] {
+	font-size: 13pt;
+	color: #c8c8c8;
+}
+
+QLabel#machine_state_lb {
+	font-weight: bold;
+	min-width: 110px;
+}
+
+/* Axis badges: FlexGUI sets the "homed" property */
+QLabel[objectName^="axis_lb_"] {
+	font-size: 22pt;
+	font-weight: bold;
+	border: 2px solid #d97706;
+	border-radius: 8px;
+	color: #fbbf24;
+	min-width: 38px;
+}
+
+QLabel[objectName^="axis_lb_"][homed="true"] {
+	color: #22c55e;
+	border-color: #16a34a;
+}
+
+QLabel[objectName^="axis_lb_"][homed="false"] {
+	color: #fbbf24;
+	border-color: #d97706;
+}
+
+QLabel#sq_result_lb {
+	font-family: "DejaVu Sans Mono", monospace;
+	min-height: 90px;
+}
+
+/* Buttons */
+QPushButton {
+	background-color: #2a2e35;
+	border: 1px solid #4a505a;
+	border-radius: 5px;
+	padding: 5px 10px;
+	min-height: 26px;
+}
+
+QPushButton:hover {
+	background-color: #343a43;
+}
+
+QPushButton:pressed, QPushButton:checked {
+	background-color: #1f5f99;
+	border-color: #3b8ed8;
+}
+
+QPushButton:disabled {
+	color: #6b6f76;
+	background-color: #1d2025;
+	border-color: #2c3036;
+}
+
+QPushButton#estop_pb {
+	background-color: #8b1111;
+	border: 2px solid #ff4040;
+	font-weight: bold;
+	min-width: 90px;
+}
+
+QPushButton#estop_pb:checked {
+	background-color: #8b1111;
+}
+
+QPushButton#run_pb {
+	background-color: #1c5e2a;
+	border-color: #2ea043;
+	font-weight: bold;
+}
+
+QPushButton#pause_pb, QPushButton#stop_pb {
+	background-color: #6b4a0f;
+	border-color: #c98a1a;
+	font-weight: bold;
+}
+
+QPushButton#run_pb:disabled, QPushButton#pause_pb:disabled, QPushButton#stop_pb:disabled {
+	color: #6b6f76;
+	background-color: #1d2025;
+	border-color: #2c3036;
+}
+
+QPushButton[objectName^="jog_"] {
+	font-size: 14pt;
+	font-weight: bold;
+	min-width: 64px;
+}
+
+QPushButton#probe_z_plate_pb {
+	font-size: 13pt;
+	font-weight: bold;
+}
+
+QPushButton#probing_enable_pb:enabled:checked {
+	background-color: #8b1111;
+	border-color: #ff4040;
+}
+
+/* Inputs */
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QListWidget {
+	background-color: #0d0f12;
+	border: 1px solid #3c4048;
+	border-radius: 4px;
+	padding: 2px 4px;
+	selection-background-color: #1f5f99;
+}
+
+QPlainTextEdit#gcode_pte {
+	font-family: "DejaVu Sans Mono", monospace;
+	font-size: 10pt;
+}
+
+QCheckBox::indicator {
+	width: 16px;
+	height: 16px;
+	border: 1px solid #6b717c;
+	border-radius: 3px;
+	background: #0d0f12;
+}
+
+QCheckBox::indicator:checked {
+	background: #3b8ed8;
+	border-color: #9ecbff;
+}
+
+QSlider::groove:horizontal {
+	height: 8px;
+	background: #0d0f12;
+	border: 1px solid #3c4048;
+	border-radius: 4px;
+}
+
+QSlider::handle:horizontal {
+	width: 18px;
+	margin: -6px 0;
+	background: #9ecbff;
+	border-radius: 9px;
+}
+
+/* Tabs */
+QTabWidget::pane {
+	border: 1px solid #3c4048;
+	border-radius: 6px;
+}
+
+QTabBar::tab {
+	background: #22262c;
+	border: 1px solid #3c4048;
+	border-bottom: none;
+	border-top-left-radius: 6px;
+	border-top-right-radius: 6px;
+	padding: 6px 10px;
+	margin-right: 2px;
+}
+
+QTabBar::tab:selected {
+	background: #1f5f99;
+	color: #ffffff;
+}
+
+QMenuBar, QMenu, QStatusBar {
+	background-color: #1d2025;
+}
+
+QMenu::item:selected, QMenuBar::item:selected {
+	background-color: #1f5f99;
+}

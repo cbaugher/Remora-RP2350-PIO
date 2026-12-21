@@ -1,0 +1,1504 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1600</width><height>950</height></rect></property>
+  <property name="windowTitle"><string>Avid Gantry - RP23-PP2-E</string></property>
+<widget class="QWidget" name="centralwidget">
+<layout class="QVBoxLayout" name="vboxlayout_10" stretch="0,1">
+<item>
+<widget class="QFrame" name="top_frame">
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<layout class="QHBoxLayout" name="hboxlayout_1">
+<item>
+<widget class="QPushButton" name="estop_pb">
+<property name="text"><string>E-Stop </string></property>
+<property name="toolTip"><string>Toggle E-Stop (F1)</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="power_pb">
+<property name="text"><string>Power </string></property>
+<property name="toolTip"><string>Machine power (F2)</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="home_all_pb">
+<property name="text"><string>Home All </string></property>
+<property name="toolTip"><string>Z, then X, then Y1+Y2 together (squares the gantry)</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="Line" name="line_top_1">
+<property name="orientation"><enum>Qt::Vertical</enum></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="open_pb">
+<property name="text"><string>Open</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="reload_pb">
+<property name="text"><string>Reload</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="Line" name="line_top_2">
+<property name="orientation"><enum>Qt::Vertical</enum></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="run_pb">
+<property name="text"><string>Cycle Start </string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="step_pb">
+<property name="text"><string>Step</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="pause_pb">
+<property name="text"><string>Feed Hold</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="resume_pb">
+<property name="text"><string>Resume</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="stop_pb">
+<property name="text"><string>Stop</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_1"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+<item>
+<layout class="QGridLayout" name="gridlayout_1">
+<item row="0" column="0">
+<widget class="QLabel" name="label_1">
+<property name="text"><string>State</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLabel" name="machine_state_lb">
+<property name="text"><string>E-STOP</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="led_pp2e_link">
+<property name="text"><string>PP2-E NO LINK</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>pp2e-link</string></property>
+<property name="on_text" stdset="0"><string>PP2-E LINK OK</string></property>
+<property name="off_text" stdset="0"><string>PP2-E NO LINK</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QLabel" name="led_estop_loop">
+<property name="text"><string>E-STOP LOOP OPEN</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>estop-loop</string></property>
+<property name="on_text" stdset="0"><string>E-STOP LOOP OK</string></property>
+<property name="off_text" stdset="0"><string>E-STOP LOOP OPEN</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QPushButton" name="quit_pb">
+<property name="text"><string>Exit</string></property>
+<property name="minimumSize"><size><width>0</width><height>54</height></size></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_14" stretch="0,1,0">
+<item>
+<widget class="QWidget" name="left_col">
+<property name="minimumSize"><size><width>520</width><height>0</height></size></property>
+<property name="maximumSize"><size><width>560</width><height>16777215</height></size></property>
+<layout class="QVBoxLayout" name="vboxlayout_2">
+<property name="leftMargin"><number>0</number></property>
+<property name="topMargin"><number>0</number></property>
+<property name="rightMargin"><number>0</number></property>
+<property name="bottomMargin"><number>0</number></property>
+<item>
+<widget class="QGroupBox" name="dro_gb">
+<property name="title"><string>Position (mm)</string></property>
+<layout class="QGridLayout" name="gridlayout_2">
+<item row="0" column="0">
+<widget class="QLabel" name="label_2">
+<property name="text"><string></string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLabel" name="label_3">
+<property name="text"><string>Work</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QLabel" name="label_4">
+<property name="text"><string>Machine</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="axis_lb_x">
+<property name="text"><string>X</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QLabel" name="dro_lb_x">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QLabel" name="actual_lb_x">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="1" column="3">
+<widget class="QPushButton" name="zero_pb_x">
+<property name="text"><string>Zero X</string></property>
+<property name="toolTip"><string>Set X = 0 in the active work offset</string></property>
+</widget>
+</item>
+<item row="1" column="4">
+<widget class="QPushButton" name="home_pb_0">
+<property name="text"><string>Home X</string></property>
+<property name="toolTip"><string>Home X (joint 0)</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QLabel" name="axis_lb_y">
+<property name="text"><string>Y</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QLabel" name="dro_lb_y">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="2" column="2">
+<widget class="QLabel" name="actual_lb_y">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="2" column="3">
+<widget class="QPushButton" name="zero_pb_y">
+<property name="text"><string>Zero Y</string></property>
+<property name="toolTip"><string>Set Y = 0 in the active work offset</string></property>
+</widget>
+</item>
+<item row="2" column="4">
+<widget class="QPushButton" name="home_pb_1">
+<property name="text"><string>Home Y</string></property>
+<property name="toolTip"><string>Home Y1 + Y2 together (joints 1 and 2, squares the gantry)</string></property>
+</widget>
+</item>
+<item row="3" column="0">
+<widget class="QLabel" name="axis_lb_z">
+<property name="text"><string>Z</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="3" column="1">
+<widget class="QLabel" name="dro_lb_z">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="3" column="2">
+<widget class="QLabel" name="actual_lb_z">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="3" column="3">
+<widget class="QPushButton" name="zero_pb_z">
+<property name="text"><string>Zero Z</string></property>
+<property name="toolTip"><string>Set Z = 0 in the active work offset</string></property>
+</widget>
+</item>
+<item row="3" column="4">
+<widget class="QPushButton" name="home_pb_3">
+<property name="text"><string>Home Z</string></property>
+<property name="toolTip"><string>Home Z (joint 3)</string></property>
+</widget>
+</item>
+<item row="4" column="0" colspan="2">
+<widget class="QLabel" name="label_5">
+<property name="text"><string>Work offset</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="4" column="2">
+<widget class="QLabel" name="g5x_index_lb">
+<property name="text"><string>G54</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="4" column="3">
+<widget class="QPushButton" name="zero_pb_all">
+<property name="text"><string>Zero XYZ</string></property>
+</widget>
+</item>
+<item row="4" column="4">
+<widget class="QPushButton" name="unhome_all_pb">
+<property name="text"><string>Unhome</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="jog_gb">
+<property name="title"><string>Jog</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_1">
+<item>
+<layout class="QGridLayout" name="gridlayout_3">
+<item row="0" column="1">
+<widget class="QPushButton" name="jog_plus_pb_1">
+<property name="text"><string>Y+</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="0" column="3">
+<widget class="QPushButton" name="jog_plus_pb_2">
+<property name="text"><string>Z+</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="jog_minus_pb_0">
+<property name="text"><string>X-</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="jog_plus_pb_0">
+<property name="text"><string>X+</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QPushButton" name="jog_minus_pb_1">
+<property name="text"><string>Y-</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="2" column="3">
+<widget class="QPushButton" name="jog_minus_pb_2">
+<property name="text"><string>Z-</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_2" stretch="0,2,0,3,1">
+<item>
+<widget class="QLabel" name="label_6">
+<property name="text"><string>Step</string></property>
+</widget>
+</item>
+<item>
+<widget class="QComboBox" name="jog_modes_cb">
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="label_7">
+<property name="text"><string>Speed</string></property>
+</widget>
+</item>
+<item>
+<widget class="QSlider" name="jog_vel_sl">
+<property name="minimum"><number>1</number></property>
+<property name="maximum"><number>15240</number></property>
+<property name="value"><number>1500</number></property>
+<property name="orientation"><enum>Qt::Horizontal</enum></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="jog_vel_lb">
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QLabel" name="jog_help_lb">
+<property name="text"><string>Keyboard: hold Ctrl, then arrows = X/Y, PgUp/PgDn = Z, Shift = fast. Y (and Z) jog only after homing: the two Y motors move together only in world mode.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="ovr_gb">
+<property name="title"><string>Overrides</string></property>
+<layout class="QGridLayout" name="gridlayout_4">
+<item row="0" column="0">
+<widget class="QLabel" name="label_8">
+<property name="text"><string>Feed</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QSlider" name="feed_override_sl">
+<property name="minimum"><number>0</number></property>
+<property name="maximum"><number>120</number></property>
+<property name="value"><number>100</number></property>
+<property name="orientation"><enum>Qt::Horizontal</enum></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QLabel" name="feed_override_lb">
+<property name="text"><string>100%</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="label_9">
+<property name="text"><string>Rapid</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QSlider" name="rapid_override_sl">
+<property name="minimum"><number>0</number></property>
+<property name="maximum"><number>100</number></property>
+<property name="value"><number>100</number></property>
+<property name="orientation"><enum>Qt::Horizontal</enum></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QLabel" name="rapid_override_lb">
+<property name="text"><string>100%</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QLabel" name="label_10">
+<property name="text"><string>Spindle</string></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QSlider" name="spindle_override_sl">
+<property name="minimum"><number>50</number></property>
+<property name="maximum"><number>120</number></property>
+<property name="value"><number>100</number></property>
+<property name="orientation"><enum>Qt::Horizontal</enum></property>
+</widget>
+</item>
+<item row="2" column="2">
+<widget class="QLabel" name="spindle_override_lb">
+<property name="text"><string>100%</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="3" column="1">
+<widget class="QPushButton" name="feed_percent_100">
+<property name="text"><string>Feed 100%</string></property>
+</widget>
+</item>
+<item row="3" column="2">
+<widget class="QPushButton" name="spindle_percent_100">
+<property name="text"><string>Spindle 100%</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<spacer name="spacer_2"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QWidget" name="center_col">
+<layout class="QVBoxLayout" name="vboxlayout_3" stretch="5,0,0,2">
+<property name="leftMargin"><number>0</number></property>
+<property name="topMargin"><number>0</number></property>
+<property name="rightMargin"><number>0</number></property>
+<property name="bottomMargin"><number>0</number></property>
+<item>
+<widget class="QFrame" name="plot_widget">
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="minimumSize"><size><width>400</width><height>300</height></size></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_3">
+<item>
+<widget class="QPushButton" name="view_z_pb">
+<property name="text"><string>Top</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_p_pb">
+<property name="text"><string>3D</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_y_pb">
+<property name="text"><string>Front</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_x_pb">
+<property name="text"><string>Side</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_zoom_in_pb">
+<property name="text"><string>Zoom +</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_zoom_out_pb">
+<property name="text"><string>Zoom -</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="view_clear_pb">
+<property name="text"><string>Clear Plot</string></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_3"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+<item>
+<widget class="QCheckBox" name="view_dtg_cb">
+<property name="text"><string>DTG</string></property>
+</widget>
+</item>
+<item>
+<widget class="QCheckBox" name="view_limits_cb">
+<property name="text"><string>Limits</string></property>
+</widget>
+</item>
+<item>
+<widget class="QCheckBox" name="view_rapids_cb">
+<property name="text"><string>Rapids</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_4" stretch="0,1">
+<item>
+<widget class="QLabel" name="label_11">
+<property name="text"><string>File</string></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="file_lb">
+<property name="text"><string>No file loaded</string></property>
+<property name="alignment"><set>Qt::AlignLeft|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QPlainTextEdit" name="gcode_pte">
+<property name="readOnly"><bool>true</bool></property>
+<property name="lineWrapMode"><enum>QPlainTextEdit::NoWrap</enum></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QTabWidget" name="right_tabs">
+<property name="currentIndex"><number>0</number></property>
+<property name="minimumSize"><size><width>500</width><height>0</height></size></property>
+<property name="maximumSize"><size><width>560</width><height>16777215</height></size></property>
+<widget class="QWidget" name="spindle_tab"><attribute name="title"><string>Spindle</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_4">
+<item>
+<widget class="QGroupBox" name="spindle_gb">
+<property name="title"><string>Spindle (relay P2-14, speed PWM P2-1)</string></property>
+<layout class="QGridLayout" name="gridlayout_5">
+<item row="0" column="0" colspan="2">
+<widget class="QPushButton" name="spindle_fwd_pb">
+<property name="text"><string>Spindle On (CW)</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="0" column="2" colspan="2">
+<widget class="QPushButton" name="spindle_stop_pb">
+<property name="text"><string>Spindle Off</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="label_12">
+<property name="text"><string>Set speed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="spindle_minus_pb">
+<property name="text"><string>-1000</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QSpinBox" name="spindle_speed_sb">
+<property name="minimum"><number>1000</number></property>
+<property name="maximum"><number>25000</number></property>
+<property name="singleStep"><number>1000</number></property>
+<property name="value"><number>18000</number></property>
+<property name="suffix"><string> rpm</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="1" column="3">
+<widget class="QPushButton" name="spindle_plus_pb">
+<property name="text"><string>+1000</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QPushButton" name="spindle_set_0_10000">
+<property name="text"><string>10k</string></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QPushButton" name="spindle_set_0_15000">
+<property name="text"><string>15k</string></property>
+</widget>
+</item>
+<item row="2" column="2">
+<widget class="QPushButton" name="spindle_set_0_18000">
+<property name="text"><string>18k</string></property>
+</widget>
+</item>
+<item row="2" column="3">
+<widget class="QPushButton" name="spindle_set_0_24000">
+<property name="text"><string>24k</string></property>
+</widget>
+</item>
+<item row="3" column="0" colspan="2">
+<widget class="QLabel" name="label_13">
+<property name="text"><string>Programmed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="3" column="2" colspan="2">
+<widget class="QLabel" name="spindle_speed_lb">
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="4" column="0" colspan="2">
+<widget class="QLabel" name="label_14">
+<property name="text"><string>With override</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="4" column="2" colspan="2">
+<widget class="QLabel" name="spindle_cmd_speed_lb">
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="5" column="0" colspan="2">
+<widget class="QLabel" name="label_15">
+<property name="text"><string>PWM duty to VFD (%)</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="5" column="2" colspan="2">
+<widget class="QLabel" name="spindle_duty_lb">
+<property name="text"><string>0.0</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+<property name="function" stdset="0"><string>hal_pin</string></property>
+<property name="pin_name" stdset="0"><string>spindle-duty</string></property>
+<property name="hal_type" stdset="0"><string>float</string></property>
+<property name="precision" stdset="0"><string>1</string></property>
+</widget>
+</item>
+<item row="6" column="0" colspan="4">
+<widget class="QLabel" name="led_spindle_relay">
+<property name="text"><string>RELAY OFF</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>spindle-relay</string></property>
+<property name="on_text" stdset="0"><string>RELAY ON</string></property>
+<property name="off_text" stdset="0"><string>RELAY OFF</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="coolant_gb">
+<property name="title"><string>Coolant</string></property>
+<layout class="QHBoxLayout" name="hboxlayout_5">
+<item>
+<widget class="QPushButton" name="flood_pb">
+<property name="text"><string>Flood (P2-17) </string></property>
+<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="mist_pb">
+<property name="text"><string>Mist (P2-16) </string></property>
+<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="spindle_help_lb">
+<property name="text"><string>No reverse: the Avid spindle runs CW only. The VFD sets its own spin-up time; S words below 1000 rpm are raised to 1000. Check the VFD display against the PWM duty when calibrating [SPINDLE_0]DUTY_PER_RPM.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_4"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="plate_tab"><attribute name="title"><string>Touch Plate</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_5">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_6">
+<item>
+<widget class="QPushButton" name="probing_enable_pb">
+<property name="text"><string>Enable Probing </string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+<property name="on_text" stdset="0"><string>Probing ON </string></property>
+<property name="off_text" stdset="0"><string>Enable Probing </string></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="led_probe_contact">
+<property name="text"><string>PLATE OPEN</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>probe-contact</string></property>
+<property name="on_text" stdset="0"><string>PLATE CONTACT</string></property>
+<property name="off_text" stdset="0"><string>PLATE OPEN</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QGroupBox" name="plate_gb">
+<property name="title"><string>Touch plate settings (saved in linuxcnc.var)</string></property>
+<layout class="QGridLayout" name="gridlayout_6">
+<item row="0" column="0">
+<widget class="QLabel" name="label_16">
+<property name="text"><string>Plate thickness</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QDoubleSpinBox" name="plate_thickness_dsb">
+<property name="decimals"><number>3</number></property>
+<property name="minimum"><double>0.0</double></property>
+<property name="maximum"><double>100.0</double></property>
+<property name="singleStep"><double>0.01</double></property>
+<property name="value"><double>12.7</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+<property name="function" stdset="0"><string>set_var</string></property>
+<property name="variable" stdset="0"><string>3000</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="label_17">
+<property name="text"><string>Search distance (down)</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QDoubleSpinBox" name="plate_search_dist_dsb">
+<property name="decimals"><number>1</number></property>
+<property name="minimum"><double>1.0</double></property>
+<property name="maximum"><double>250.0</double></property>
+<property name="singleStep"><double>1.0</double></property>
+<property name="value"><double>50.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+<property name="function" stdset="0"><string>set_var</string></property>
+<property name="variable" stdset="0"><string>3001</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QLabel" name="label_18">
+<property name="text"><string>Search feed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QDoubleSpinBox" name="plate_search_feed_dsb">
+<property name="decimals"><number>0</number></property>
+<property name="minimum"><double>10.0</double></property>
+<property name="maximum"><double>1000.0</double></property>
+<property name="singleStep"><double>10.0</double></property>
+<property name="value"><double>300.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm/min</string></property>
+<property name="function" stdset="0"><string>set_var</string></property>
+<property name="variable" stdset="0"><string>3002</string></property>
+</widget>
+</item>
+<item row="3" column="0">
+<widget class="QLabel" name="label_19">
+<property name="text"><string>Latch feed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="3" column="1">
+<widget class="QDoubleSpinBox" name="plate_latch_feed_dsb">
+<property name="decimals"><number>0</number></property>
+<property name="minimum"><double>1.0</double></property>
+<property name="maximum"><double>200.0</double></property>
+<property name="singleStep"><double>1.0</double></property>
+<property name="value"><double>25.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm/min</string></property>
+<property name="function" stdset="0"><string>set_var</string></property>
+<property name="variable" stdset="0"><string>3003</string></property>
+</widget>
+</item>
+<item row="4" column="0">
+<widget class="QLabel" name="label_20">
+<property name="text"><string>Retract above plate</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="4" column="1">
+<widget class="QDoubleSpinBox" name="plate_retract_dsb">
+<property name="decimals"><number>1</number></property>
+<property name="minimum"><double>1.0</double></property>
+<property name="maximum"><double>50.0</double></property>
+<property name="singleStep"><double>0.5</double></property>
+<property name="value"><double>5.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+<property name="function" stdset="0"><string>set_var</string></property>
+<property name="variable" stdset="0"><string>3004</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="probe_z_plate_pb">
+<property name="text"><string>Touch Off Z on Plate</string></property>
+<property name="toolTip"><string>Runs o&lt;touch_plate_z&gt; call</string></property>
+<property name="minimumSize"><size><width>0</width><height>56</height></size></property>
+<property name="function" stdset="0"><string>mdi</string></property>
+<property name="command" stdset="0"><string>o&lt;touch_plate_z&gt; call</string></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_7">
+<item>
+<widget class="QLabel" name="label_21">
+<property name="text"><string>Z work offset</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="g5x_lb_z">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QLabel" name="plate_help_lb">
+<property name="text"><string>1. Home the machine and turn the spindle off.
+2. Clip the lead to the bit, set the plate under it.
+3. Touch the plate to the bit: PLATE CONTACT must light.
+4. Jog Z to within the search distance of the plate.
+5. Enable Probing, press Touch Off Z, then remove the plate and clip.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_5"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="gantry_tab"><attribute name="title"><string>Gantry</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_6">
+<item>
+<widget class="QGroupBox" name="switch_gb">
+<property name="title"><string>Switches and homing</string></property>
+<layout class="QGridLayout" name="gridlayout_7">
+<item row="0" column="0">
+<widget class="QLabel" name="led_x_home">
+<property name="text"><string>X- home clear</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>x-home</string></property>
+<property name="on_text" stdset="0"><string>X- HOME TRIPPED</string></property>
+<property name="off_text" stdset="0"><string>X- home clear</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLabel" name="led_z_home">
+<property name="text"><string>Z+ home clear</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>z-home</string></property>
+<property name="on_text" stdset="0"><string>Z+ HOME TRIPPED</string></property>
+<property name="off_text" stdset="0"><string>Z+ home clear</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="led_y1_home">
+<property name="text"><string>Y1- home clear</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>y1-home</string></property>
+<property name="on_text" stdset="0"><string>Y1- HOME TRIPPED</string></property>
+<property name="off_text" stdset="0"><string>Y1- home clear</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QLabel" name="led_y2_home">
+<property name="text"><string>Y2- home clear</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>y2-home</string></property>
+<property name="on_text" stdset="0"><string>Y2- HOME TRIPPED</string></property>
+<property name="off_text" stdset="0"><string>Y2- home clear</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="2" column="0" colspan="2">
+<widget class="QLabel" name="led_y_max">
+<property name="text"><string>Y+ limit clear</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>y-max</string></property>
+<property name="on_text" stdset="0"><string>Y+ LIMIT TRIPPED</string></property>
+<property name="off_text" stdset="0"><string>Y+ limit clear</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="3" column="0">
+<widget class="QLabel" name="led_y1_homed">
+<property name="text"><string>Y1 NOT HOMED</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>y1-homed</string></property>
+<property name="on_text" stdset="0"><string>Y1 HOMED</string></property>
+<property name="off_text" stdset="0"><string>Y1 NOT HOMED</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item row="3" column="1">
+<widget class="QLabel" name="led_y2_homed">
+<property name="text"><string>Y2 NOT HOMED</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>y2-homed</string></property>
+<property name="on_text" stdset="0"><string>Y2 HOMED</string></property>
+<property name="off_text" stdset="0"><string>Y2 NOT HOMED</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="gantry_gb">
+<property name="title"><string>Gantry (joint 1 = Y1, joint 2 = Y2 "B")</string></property>
+<layout class="QGridLayout" name="gridlayout_8">
+<item row="0" column="0">
+<widget class="QLabel" name="label_22">
+<property name="text"><string></string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLabel" name="label_23">
+<property name="text"><string>Y1</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QLabel" name="label_24">
+<property name="text"><string>Y2</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="label_25">
+<property name="text"><string>Following error</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QLabel" name="joint_1_ferror_current_lb">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+<property name="precision" stdset="0"><string>3</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QLabel" name="joint_2_ferror_current_lb">
+<property name="text"><string>0.000</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+<property name="precision" stdset="0"><string>3</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QLabel" name="label_26">
+<property name="text"><string>INI HOME_OFFSET</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QLabel" name="sq_ho1_lb">
+<property name="text"><string>-</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="2" column="2">
+<widget class="QLabel" name="sq_ho2_lb">
+<property name="text"><string>-</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item row="3" column="0">
+<widget class="QLabel" name="label_27">
+<property name="text"><string>Racking corrected by
+the last home (Y2 vs Y1)</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="3" column="1" colspan="2">
+<widget class="QLabel" name="sq_rack_lb">
+<property name="text"><string>not homed</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="square_gb">
+<property name="title"><string>Squareness from a test cut</string></property>
+<layout class="QGridLayout" name="gridlayout_9">
+<item row="0" column="0" colspan="2">
+<widget class="QLabel" name="label_28">
+<property name="text"><string>Cut a W x H rectangle, measure both diagonals.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QLabel" name="label_29">
+<property name="text"><string>Rectangle width W (X)</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QDoubleSpinBox" name="sq_w_dsb">
+<property name="decimals"><number>2</number></property>
+<property name="minimum"><double>10.0</double></property>
+<property name="maximum"><double>3000.0</double></property>
+<property name="singleStep"><double>1.0</double></property>
+<property name="value"><double>1000.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+</widget>
+</item>
+<item row="2" column="0">
+<widget class="QLabel" name="label_30">
+<property name="text"><string>Rectangle height H (Y)</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="2" column="1">
+<widget class="QDoubleSpinBox" name="sq_h_dsb">
+<property name="decimals"><number>2</number></property>
+<property name="minimum"><double>10.0</double></property>
+<property name="maximum"><double>3000.0</double></property>
+<property name="singleStep"><double>1.0</double></property>
+<property name="value"><double>1000.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+</widget>
+</item>
+<item row="3" column="0">
+<widget class="QLabel" name="label_31">
+<property name="text"><string>Diagonal A: X min,Y min to X max,Y max</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item row="3" column="1">
+<widget class="QDoubleSpinBox" name="sq_da_dsb">
+<property name="decimals"><number>2</number></property>
+<property name="minimum"><double>10.0</double></property>
+<property name="maximum"><double>5000.0</double></property>
+<property name="singleStep"><double>0.01</double></property>
+<property name="value"><double>1414.21</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+</widget>
+</item>
+<item row="4" column="0">
+<widget class="QLabel" name="label_32">
+<property name="text"><string>Diagonal B: X max,Y min to X min,Y max</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item row="4" column="1">
+<widget class="QDoubleSpinBox" name="sq_db_dsb">
+<property name="decimals"><number>2</number></property>
+<property name="minimum"><double>10.0</double></property>
+<property name="maximum"><double>5000.0</double></property>
+<property name="singleStep"><double>0.01</double></property>
+<property name="value"><double>1414.21</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+</widget>
+</item>
+<item row="5" column="0">
+<widget class="QLabel" name="label_33">
+<property name="text"><string>Y1-to-Y2 drive spacing</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="5" column="1">
+<widget class="QDoubleSpinBox" name="sq_l_dsb">
+<property name="decimals"><number>0</number></property>
+<property name="minimum"><double>100.0</double></property>
+<property name="maximum"><double>4000.0</double></property>
+<property name="singleStep"><double>1.0</double></property>
+<property name="value"><double>1700.0</double></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="suffix"><string> mm</string></property>
+</widget>
+</item>
+<item row="6" column="0">
+<widget class="QLabel" name="label_34">
+<property name="text"><string>Y2 motor is on the</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item row="6" column="1">
+<widget class="QComboBox" name="sq_side_cb">
+</widget>
+</item>
+<item row="7" column="0" colspan="2">
+<widget class="QPushButton" name="sq_calc_pb">
+<property name="text"><string>Calculate</string></property>
+</widget>
+</item>
+<item row="8" column="0" colspan="2">
+<widget class="QLabel" name="sq_result_lb">
+<property name="text"><string></string></property>
+<property name="wordWrap"><bool>true</bool></property>
+<property name="textInteractionFlags"><set>Qt::TextSelectableByMouse</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<spacer name="spacer_6"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="mdi_tab"><attribute name="title"><string>MDI</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_7">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_8" stretch="1,0">
+<item>
+<widget class="QLineEdit" name="mdi_command_le">
+<property name="placeholderText"><string>MDI command</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="run_mdi_pb">
+<property name="text"><string>Run</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QListWidget" name="mdi_history_lw">
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="clear_mdi_history_pb">
+<property name="text"><string>Clear History</string></property>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="touchoff_gb">
+<property name="title"><string>Set work position</string></property>
+<layout class="QGridLayout" name="gridlayout_10">
+<item row="0" column="0">
+<widget class="QLabel" name="label_35">
+<property name="text"><string>Value</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLineEdit" name="touchoff_le">
+<property name="text"><string>0</string></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QComboBox" name="touchoff_system_cb">
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="touchoff_pb_x">
+<property name="text"><string>Set X</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="touchoff_pb_y">
+<property name="text"><string>Set Y</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="touchoff_pb_z">
+<property name="text"><string>Set Z</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="cs_gb">
+<property name="title"><string>Work offset</string></property>
+<layout class="QGridLayout" name="gridlayout_11">
+<item row="0" column="0">
+<widget class="QPushButton" name="change_cs_1">
+<property name="text"><string>G54</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QPushButton" name="change_cs_2">
+<property name="text"><string>G55</string></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QPushButton" name="change_cs_3">
+<property name="text"><string>G56</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="change_cs_4">
+<property name="text"><string>G57</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="change_cs_5">
+<property name="text"><string>G58</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="change_cs_6">
+<property name="text"><string>G59</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="tool_tab"><attribute name="title"><string>Tools</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_8">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_9">
+<item>
+<widget class="QLabel" name="label_36">
+<property name="text"><string>Tool in spindle</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="tool_in_spindle_lb">
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_10" stretch="1,0">
+<item>
+<widget class="QComboBox" name="tool_change_cb">
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="tool_change_pb">
+<property name="text"><string>Change Tool</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_11">
+<item>
+<widget class="QPushButton" name="edit_tool_table_pb">
+<property name="text"><string>Edit Tool Table</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="reload_tool_table_pb">
+<property name="text"><string>Reload Tool Table</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QLabel" name="tool_help_lb">
+<property name="text"><string>M6 opens a manual tool change prompt. After changing the bit, touch off Z on the plate again.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_7"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="msg_tab"><attribute name="title"><string>Messages</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_9">
+<item>
+<widget class="QLabel" name="label_37">
+<property name="text"><string>Errors</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPlainTextEdit" name="errors_pte">
+<property name="readOnly"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_12">
+<item>
+<widget class="QPushButton" name="clear_errors_pb">
+<property name="text"><string>Clear Errors</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="copy_errors_pb">
+<property name="text"><string>Copy Errors</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QLabel" name="label_38">
+<property name="text"><string>Information</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPlainTextEdit" name="info_pte">
+<property name="readOnly"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="clear_info_pb">
+<property name="text"><string>Clear Information</string></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_13">
+<item>
+<widget class="QPushButton" name="show_hal_pb">
+<property name="text"><string>Show HAL</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="hal_meter_pb">
+<property name="text"><string>HAL Meter</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="hal_scope_pb">
+<property name="text"><string>HAL Scope</string></property>
+</widget>
+</item>
+</layout>
+</item>
+</layout>
+</widget>
+</widget>
+</item>
+</layout>
+</item>
+</layout>
+</widget>
+<widget class="QMenuBar" name="menubar">
+<widget class="QMenu" name="menuFile"><property name="title"><string>File</string></property>
+<addaction name="actionOpen"/>
+<addaction name="actionReload"/>
+<addaction name="actionEdit_Tool_Table"/>
+<addaction name="separator"/>
+<addaction name="actionQuit"/>
+</widget>
+<widget class="QMenu" name="menuView"><property name="title"><string>View</string></property>
+<addaction name="actionDRO"/>
+<addaction name="actionLimits"/>
+<addaction name="actionLive_Plot"/>
+<addaction name="actionVelocity"/>
+<addaction name="actionTool"/>
+<addaction name="actionOffsets"/>
+<addaction name="actionGrids"/>
+<addaction name="separator"/>
+<addaction name="actionClear_Live_Plot"/>
+</widget>
+<widget class="QMenu" name="menuPrograms"><property name="title"><string>Programs</string></property>
+<addaction name="actionShow_HAL"/>
+<addaction name="actionHAL_Meter"/>
+<addaction name="actionHAL_Scope"/>
+</widget>
+<widget class="QMenu" name="menuHelp"><property name="title"><string>Help</string></property>
+<addaction name="actionAbout"/>
+<addaction name="actionQuick_Reference"/>
+</widget>
+<addaction name="menuFile"/>
+<addaction name="menuView"/>
+<addaction name="menuPrograms"/>
+<addaction name="menuHelp"/>
+</widget>
+  <widget class="QStatusBar" name="statusbar"/>
+<action name="actionOpen"><property name="text"><string>Open</string></property></action>
+<action name="actionReload"><property name="text"><string>Reload</string></property></action>
+<action name="actionEdit_Tool_Table"><property name="text"><string>Edit Tool Table</string></property></action>
+<action name="actionQuit"><property name="text"><string>Quit</string></property></action>
+<action name="actionDRO"><property name="text"><string>DRO</string></property></action>
+<action name="actionLimits"><property name="text"><string>Limits</string></property></action>
+<action name="actionLive_Plot"><property name="text"><string>Live Plot</string></property></action>
+<action name="actionVelocity"><property name="text"><string>Velocity</string></property></action>
+<action name="actionTool"><property name="text"><string>Tool</string></property></action>
+<action name="actionOffsets"><property name="text"><string>Offsets</string></property></action>
+<action name="actionClear_Live_Plot"><property name="text"><string>Clear Live Plot</string></property></action>
+<action name="actionGrids"><property name="text"><string>Grids</string></property></action>
+<action name="actionShow_HAL"><property name="text"><string>Show HAL</string></property></action>
+<action name="actionHAL_Meter"><property name="text"><string>HAL Meter</string></property></action>
+<action name="actionHAL_Scope"><property name="text"><string>HAL Scope</string></property></action>
+<action name="actionAbout"><property name="text"><string>About</string></property></action>
+<action name="actionQuick_Reference"><property name="text"><string>Quick Reference</string></property></action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

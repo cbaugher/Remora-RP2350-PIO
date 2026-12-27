@@ -12,7 +12,7 @@ Tool table.  An edit changes only that word of the tool's line in the tool
 table file, and LinuxCNC reloads the file.  Add or remove tools with Edit Tool
 Table on the Tools tab.
 
-All values are in machine units (mm).
+Values are kept in mm and shown in the units of avid_units.py.
 """
 import math
 import os
@@ -27,6 +27,8 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QHeaderView,
                              QTableWidgetItem)
 
 from libflexgui import actions, dialogs
+
+import avid_units as units
 
 SYSTEMS = ('G54', 'G55', 'G56', 'G57', 'G58', 'G59')
 AXES = ('X', 'Y', 'Z')
@@ -47,6 +49,8 @@ def startup(parent):
     parent.ofs_var_time = parent.ofs_tool_time = None
     parent.ofs_saved = {}
     parent.ofs_was_busy = False
+    parent.ofs_units = None
+    _read_saved(parent)
 
     stretch, fit = QHeaderView.ResizeMode.Stretch, QHeaderView.ResizeMode.ResizeToContents
     work.horizontalHeader().setSectionResizeMode(stretch)
@@ -128,10 +132,25 @@ def update(parent):
         parent.ofs_was_busy = False
         parent.command.task_plan_synch()
 
+    if parent.ofs_units != parent.av_units and not (
+            _editing(parent.work_offsets_tw) or _editing(parent.tool_table_tw)):
+        parent.ofs_units = parent.av_units
+        _new_units(parent)
     if not _editing(parent.work_offsets_tw):
         _show_work(parent)
     if not _editing(parent.tool_table_tw):
         _show_tools(parent)
+
+
+def _new_units(parent):
+    """Forget what the cells show, so that every number is written again."""
+    table = parent.work_offsets_tw
+    table.blockSignals(True)
+    for row in range(len(SYSTEMS)):
+        for col in range(len(AXES)):
+            table.item(row, col).setData(VALUE, None)
+    table.blockSignals(False)
+    parent.ofs_tool_time = None
 
 
 def _read_saved(parent):
@@ -161,7 +180,7 @@ def _show_work(parent):
                 value = parent.status.g5x_offset[col]
             else:
                 value = parent.ofs_saved.get(5221 + 20 * row + col, 0.0)
-            _set_number(table.item(row, col), value)
+            _set_number(parent, table.item(row, col), value)
             table.item(row, col).setBackground(ACTIVE if row == active else QBrush())
         # * marks the active system as well as the colour
         name = SYSTEMS[row] + (' *' if row == active else '')
@@ -171,10 +190,10 @@ def _show_work(parent):
     table.blockSignals(False)
 
 
-def _set_number(item, value):
+def _set_number(parent, item, value):
     if item.data(VALUE) != value:
         item.setData(VALUE, value)
-        item.setText(f'{value:.3f}')
+        item.setText(units.text(parent, value))
 
 
 def _show_tools(parent):
@@ -193,8 +212,8 @@ def _show_tools(parent):
     for row, (number, length, diameter, text) in enumerate(rows):
         items = (_item(str(number), number=True, editable=False),
                  _item('', number=True), _item('', number=True), _item(text))
-        _set_number(items[1], length)
-        _set_number(items[2], diameter)
+        _set_number(parent, items[1], length)
+        _set_number(parent, items[2], diameter)
         items[0].setData(VALUE, number)
         items[3].setData(VALUE, text)
         for col, item in enumerate(items):
@@ -220,10 +239,10 @@ def _parse_tool(line):
 
 # --- edits -----------------------------------------------------------------
 
-def _number(text):
+def _number(parent, text):
     """The typed value in mm, or None if it is not a sensible number."""
     try:
-        value = float(text.strip())
+        value = float(text.strip()) * units.factor(parent)
     except ValueError:
         return None
     return value if math.isfinite(value) and abs(value) <= MAX_VALUE else None
@@ -237,27 +256,30 @@ def _revert(table, item, text):
 
 def _bad_number(parent, text):
     dialogs.error_msg_ok(parent, 'Offset Not Changed',
-                         f'"{text}" is not a number between -{MAX_VALUE:.0f} and {MAX_VALUE:.0f}.')
+                         f'"{text}" is not a number that fits here '
+                         f'(limit {MAX_VALUE / units.factor(parent):.0f} {units.name(parent)}).')
 
 
 def _work_edited(parent, item):
     # Show the old value until LinuxCNC has taken the new one.  The rest waits
     # until the cell editor has closed.
     row, col, old, text = item.row(), item.column(), item.data(VALUE), item.text()
-    _revert(parent.work_offsets_tw, item, f'{old:.3f}')
+    _revert(parent.work_offsets_tw, item, units.text(parent, old))
     QTimer.singleShot(0, lambda: _apply_work(parent, row, col, old, text))
 
 
 def _apply_work(parent, row, col, old, text):
-    value = _number(text)
+    value = _number(parent, text)
     if value is None:
         _bad_number(parent, text)
         return
     name = f'{SYSTEMS[row]} {AXES[col]}'
+    show = partial(units.text, parent)
+    unit = units.name(parent)
     if not dialogs.warn_msg_yes_no(
             parent, 'Change Work Offset',
-            f'Change {name} from {old:.3f} to {value:.3f} mm?',
-            f'That is a move of {value - old:+.3f} mm for every program that uses {SYSTEMS[row]}.'):
+            f'Change {name} from {show(old)} to {show(value)} {unit}?',
+            f'That is a move of {show(value - old, sign="+")} {unit} for every program that uses {SYSTEMS[row]}.'):
         return
     parent.status.poll()
     if not _work_ok(parent):
@@ -266,15 +288,7 @@ def _apply_work(parent, row, col, old, text):
         return
     # G10 takes program units: convert when G20 (inch) is active.
     program = value / 25.4 if 200 in parent.status.gcodes else value
-    parent.command.mode(linuxcnc.MODE_MDI)
-    parent.command.wait_complete()
-    parent.command.mdi(f'G10 L2 P{row + 1} {AXES[col]}{program:.6f}')
-    parent.command.wait_complete()
-    parent.command.task_plan_synch()   # save it to the parameter file
-    parent.command.wait_complete()
-    parent.command.mode(linuxcnc.MODE_MANUAL)
-    parent.command.wait_complete()
-    parent.status.poll()
+    units.mdi(parent, f'G10 L2 P{row + 1} {AXES[col]}{program:.6f}')
     _show_work(parent)
 
 
@@ -282,7 +296,7 @@ def _tool_edited(parent, item):
     table = parent.tool_table_tw
     number = table.item(item.row(), 0).data(VALUE)
     col, old, text = item.column(), item.data(VALUE), item.text()
-    _revert(table, item, old if col == 3 else f'{old:.3f}')
+    _revert(table, item, old if col == 3 else units.text(parent, old))
     QTimer.singleShot(0, lambda: _apply_tool(parent, number, col, old, text))
 
 
@@ -290,7 +304,7 @@ def _apply_tool(parent, number, col, old, text):
     if col == 3:
         value = ' '.join(text.replace(';', ' ').split())[:MAX_DESCRIPTION]
     else:
-        value = _number(text)
+        value = _number(parent, text)
         if value is None or (col == 2 and value < 0):
             _bad_number(parent, text)
             return
@@ -301,7 +315,8 @@ def _apply_tool(parent, number, col, old, text):
                 if col == 1 else f'T{number} is in the spindle.'
         if not dialogs.warn_msg_yes_no(
                 parent, 'Change Tool Table',
-                f'Change T{number} {name} from {old:.3f} to {value:.3f} mm?', info):
+                f'Change T{number} {name} from {units.text(parent, old)} to '
+                f'{units.text(parent, value)} {units.name(parent)}?', info):
             return
     parent.status.poll()
     if not _idle(parent):

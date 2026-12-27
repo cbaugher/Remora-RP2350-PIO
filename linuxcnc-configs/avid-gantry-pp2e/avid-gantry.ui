@@ -361,6 +361,7 @@
 <widget class="QPushButton" name="speed_set_6000">
 <property name="text"><string>Fast 6000</string></property>
 <property name="toolTip"><string>Set the jog speed to 6000 mm/min</string></property>
+<property name="inch_speed" stdset="0"><number>240</number></property>
 <property name="checkable"><bool>true</bool></property>
 <property name="minimumSize"><size><width>130</width><height>0</height></size></property>
 </widget>
@@ -369,6 +370,7 @@
 <widget class="QPushButton" name="speed_set_1500">
 <property name="text"><string>Medium 1500</string></property>
 <property name="toolTip"><string>Set the jog speed to 1500 mm/min</string></property>
+<property name="inch_speed" stdset="0"><number>60</number></property>
 <property name="checkable"><bool>true</bool></property>
 <property name="minimumSize"><size><width>130</width><height>0</height></size></property>
 </widget>
@@ -377,6 +379,7 @@
 <widget class="QPushButton" name="speed_set_300">
 <property name="text"><string>Slow 300</string></property>
 <property name="toolTip"><string>Set the jog speed to 300 mm/min</string></property>
+<property name="inch_speed" stdset="0"><number>12</number></property>
 <property name="checkable"><bool>true</bool></property>
 <property name="minimumSize"><size><width>130</width><height>0</height></size></property>
 </widget>
@@ -822,8 +825,6 @@
 <property name="value"><double>12.7</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="suffix"><string> mm</string></property>
-<property name="function" stdset="0"><string>set_var</string></property>
-<property name="variable" stdset="0"><string>3000</string></property>
 </widget>
 </item>
 <item row="1" column="0">
@@ -841,8 +842,6 @@
 <property name="value"><double>50.0</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="suffix"><string> mm</string></property>
-<property name="function" stdset="0"><string>set_var</string></property>
-<property name="variable" stdset="0"><string>3001</string></property>
 </widget>
 </item>
 <item row="2" column="0">
@@ -860,8 +859,6 @@
 <property name="value"><double>300.0</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="suffix"><string> mm/min</string></property>
-<property name="function" stdset="0"><string>set_var</string></property>
-<property name="variable" stdset="0"><string>3002</string></property>
 </widget>
 </item>
 <item row="3" column="0">
@@ -879,8 +876,6 @@
 <property name="value"><double>25.0</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="suffix"><string> mm/min</string></property>
-<property name="function" stdset="0"><string>set_var</string></property>
-<property name="variable" stdset="0"><string>3003</string></property>
 </widget>
 </item>
 <item row="4" column="0">
@@ -898,8 +893,6 @@
 <property name="value"><double>5.0</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="suffix"><string> mm</string></property>
-<property name="function" stdset="0"><string>set_var</string></property>
-<property name="variable" stdset="0"><string>3004</string></property>
 </widget>
 </item>
 </layout>
@@ -923,7 +916,7 @@
 </widget>
 </item>
 <item>
-<widget class="QLabel" name="g5x_lb_z">
+<widget class="QLabel" name="plate_ofs_z_lb">
 <property name="text"><string>0.000</string></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
@@ -1075,7 +1068,7 @@
 </widget>
 </item>
 <item row="1" column="1">
-<widget class="QLabel" name="joint_1_ferror_current_lb">
+<widget class="QLabel" name="ferror_y1_lb">
 <property name="text"><string>0.000</string></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
@@ -1084,7 +1077,7 @@
 </widget>
 </item>
 <item row="1" column="2">
-<widget class="QLabel" name="joint_2_ferror_current_lb">
+<widget class="QLabel" name="ferror_y2_lb">
 <property name="text"><string>0.000</string></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
@@ -1094,7 +1087,7 @@
 </item>
 <item row="2" column="0">
 <widget class="QLabel" name="label_26">
-<property name="text"><string>INI HOME_OFFSET</string></property>
+<property name="text"><string>INI HOME_OFFSET (mm)</string></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 </widget>
 </item>

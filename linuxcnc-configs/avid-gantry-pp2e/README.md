@@ -16,6 +16,7 @@ over Ethernet. LinuxCNC 2.9, FlexGUI operator screen (see "Operator screen").
 | `linuxcnc.var` | Starter parameter file with the touch-plate settings #3000–#3004 |
 | `tool.tbl` | Example tool table |
 | `avid_offsets.py` | Offsets tab: editable work offsets and tool table |
+| `avid_units.py` | mm or inch screen, following the loaded program; jog speed presets |
 | `arrow_up.png`, `arrow_down.png` | Number box arrows, used by `avid_gantry_ui.py` |
 
 ## Pin map
@@ -108,6 +109,16 @@ calibrating `DUTY_PER_RPM`), flood and mist.
 LEDs: grey = inactive, green = good or active, amber = home switch tripped or
 motor not homed, red = fault (no PP2-E link, E-stop loop open, Y+ limit).
 
+Units: the screen is in mm until a program is loaded, then in the units of
+that program (its first G20 or G21; mm if it has neither). This covers the
+position display, plot, offsets, tool table, touch plate, gantry values, and
+jog speed and steps. When the machine is on, homed and idle, the screen also
+sends G20 or G21 to LinuxCNC so that MDI commands and Set X/Y/Z use the units
+shown, and does so again after each program. G20 or G21 typed in MDI switches
+the screen until the next program is loaded or run. The INI, `tool.tbl` and
+`linuxcnc.var` always stay in mm. Changing units keeps the jog step's place in
+the list, not its size (1 mm becomes 0.1 in), so check it before you jog.
+
 Tabs:
 
 - **Touch Plate**: Enable Probing (also blocks the spindle and MDI), a
@@ -134,8 +145,8 @@ Tabs:
   diameter, description; the tool in the spindle is highlighted). Double-click
   a value to change it; numbers ask for confirmation first. Work offsets can
   be edited when the machine is on, homed and idle (they are sent as `G10 L2`),
-  the tool table whenever it is idle (the edit goes to `tool.tbl`). Values are
-  always mm, also when G20 is active. A new length for the tool in the spindle
+  the tool table whenever it is idle (the edit goes to `tool.tbl`). Both
+  files stay in mm when the screen shows inch. A new length for the tool in the spindle
   applies after the next `G43`. Add or remove tools with Edit Tool Table on
   the Tools tab.
 - **MDI**: MDI line and history.
@@ -147,9 +158,10 @@ Tabs:
 
 Jogging: buttons or Ctrl + arrows (X/Y) and Ctrl + PgUp/PgDn (Z), Shift for
 fast; Ctrl + number picks the step. Slow, Medium and Fast set the jog speed
-to 300, 1,500 and 6,000 mm/min, and the slider sets anything up to 15,240. To
-change a preset, edit its text and the number at the end of its object name
-(`speed_set_1500`) in Qt Designer. Y can't be jogged before homing:
+to 300, 1,500 and 6,000 mm/min (12, 60 and 240 in/min in inch), and the slider
+sets anything up to 15,240 mm/min. To change a preset, edit the number at the
+end of its object name (`speed_set_1500`) and its `inch_speed` property in Qt
+Designer. Y can't be jogged before homing:
 LinuxCNC refuses joint-mode jogs on joints with a negative `HOME_SEQUENCE`,
 so the two Y motors only jog together after Home All. FlexGUI maps axis
 letters to joints by counting unique letters, which sends Z jogs to joint 2

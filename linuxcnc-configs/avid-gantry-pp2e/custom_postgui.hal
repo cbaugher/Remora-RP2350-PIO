@@ -6,7 +6,7 @@
 net eth-status          => flexhal.pp2e-link
 net estop-loop-ok       => flexhal.estop-loop
 
-# Spindle tab
+# Spindle and coolant panel (left column)
 net spindle-on          => flexhal.spindle-relay
 net spindle-duty        => flexhal.spindle-duty
 

@@ -384,9 +384,162 @@
 </item>
 <item>
 <widget class="QLabel" name="jog_help_lb">
-<property name="text"><string>Keyboard: hold Ctrl, then arrows = X/Y, PgUp/PgDn = Z, Shift = fast. Y (and Z) jog only after homing: the two Y motors move together only in world mode.</string></property>
-<property name="wordWrap"><bool>true</bool></property>
+<property name="text"><string>Ctrl + arrows / PgUp / PgDn, Shift = fast. Home first to jog Y.</string></property>
 </widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="spindle_gb">
+<property name="title"><string>Spindle and coolant</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_4">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_15" stretch="2,2,1">
+<item>
+<widget class="QPushButton" name="spindle_fwd_pb">
+<property name="text"><string>Spindle On (CW)</string></property>
+<property name="toolTip"><string>Relay on P2-14. CW only: the Avid spindle has no reverse. The VFD sets its own spin-up time.</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_stop_pb">
+<property name="text"><string>Spindle Off</string></property>
+<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="led_spindle_relay">
+<property name="text"><string>RELAY OFF</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
+<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="pin_name" stdset="0"><string>spindle-relay</string></property>
+<property name="on_text" stdset="0"><string>RELAY ON</string></property>
+<property name="off_text" stdset="0"><string>RELAY OFF</string></property>
+<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_bold" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_16">
+<item>
+<widget class="QPushButton" name="spindle_minus_pb">
+<property name="text"><string>-1000</string></property>
+</widget>
+</item>
+<item>
+<widget class="QSpinBox" name="spindle_speed_sb">
+<property name="toolTip"><string>Spindle speed. S words below 1000 rpm are raised to 1000.</string></property>
+<property name="minimum"><number>1000</number></property>
+<property name="maximum"><number>25000</number></property>
+<property name="singleStep"><number>1000</number></property>
+<property name="value"><number>18000</number></property>
+<property name="suffix"><string> rpm</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_plus_pb">
+<property name="text"><string>+1000</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_set_0_10000">
+<property name="text"><string>10k</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_set_0_15000">
+<property name="text"><string>15k</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_set_0_18000">
+<property name="text"><string>18k</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="spindle_set_0_24000">
+<property name="text"><string>24k</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_17" stretch="0,1,0,1,0,1">
+<item>
+<widget class="QLabel" name="label_13">
+<property name="text"><string>Programmed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="spindle_speed_lb">
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="label_14">
+<property name="text"><string>Overridden</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="spindle_cmd_speed_lb">
+<property name="text"><string>0</string></property>
+<property name="toolTip"><string>Programmed speed with the spindle override applied</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="label_15">
+<property name="text"><string>PWM %</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="spindle_duty_lb">
+<property name="text"><string>0.0</string></property>
+<property name="toolTip"><string>PWM duty to the VFD on P2-1. Check the VFD display against it when calibrating [SPINDLE_0]DUTY_PER_RPM.</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+<property name="function" stdset="0"><string>hal_pin</string></property>
+<property name="pin_name" stdset="0"><string>spindle-duty</string></property>
+<property name="hal_type" stdset="0"><string>float</string></property>
+<property name="precision" stdset="0"><string>1</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_5">
+<item>
+<widget class="QPushButton" name="flood_pb">
+<property name="text"><string>Flood </string></property>
+<property name="toolTip"><string>Flood coolant (P2-17)</string></property>
+<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="mist_pb">
+<property name="text"><string>Mist </string></property>
+<property name="toolTip"><string>Mist coolant (P2-16)</string></property>
+<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
+<property name="led_indicator" stdset="0"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
 </item>
 </layout>
 </widget>
@@ -578,164 +731,6 @@
 <property name="currentIndex"><number>0</number></property>
 <property name="minimumSize"><size><width>500</width><height>0</height></size></property>
 <property name="maximumSize"><size><width>560</width><height>16777215</height></size></property>
-<widget class="QWidget" name="spindle_tab"><attribute name="title"><string>Spindle</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_4">
-<item>
-<widget class="QGroupBox" name="spindle_gb">
-<property name="title"><string>Spindle (relay P2-14, speed PWM P2-1)</string></property>
-<layout class="QGridLayout" name="gridlayout_5">
-<item row="0" column="0" colspan="2">
-<widget class="QPushButton" name="spindle_fwd_pb">
-<property name="text"><string>Spindle On (CW)</string></property>
-<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
-</widget>
-</item>
-<item row="0" column="2" colspan="2">
-<widget class="QPushButton" name="spindle_stop_pb">
-<property name="text"><string>Spindle Off</string></property>
-<property name="minimumSize"><size><width>0</width><height>48</height></size></property>
-</widget>
-</item>
-<item row="1" column="0">
-<widget class="QLabel" name="label_12">
-<property name="text"><string>Set speed</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item row="1" column="1">
-<widget class="QPushButton" name="spindle_minus_pb">
-<property name="text"><string>-1000</string></property>
-</widget>
-</item>
-<item row="1" column="2">
-<widget class="QSpinBox" name="spindle_speed_sb">
-<property name="minimum"><number>1000</number></property>
-<property name="maximum"><number>25000</number></property>
-<property name="singleStep"><number>1000</number></property>
-<property name="value"><number>18000</number></property>
-<property name="suffix"><string> rpm</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item row="1" column="3">
-<widget class="QPushButton" name="spindle_plus_pb">
-<property name="text"><string>+1000</string></property>
-</widget>
-</item>
-<item row="2" column="0">
-<widget class="QPushButton" name="spindle_set_0_10000">
-<property name="text"><string>10k</string></property>
-</widget>
-</item>
-<item row="2" column="1">
-<widget class="QPushButton" name="spindle_set_0_15000">
-<property name="text"><string>15k</string></property>
-</widget>
-</item>
-<item row="2" column="2">
-<widget class="QPushButton" name="spindle_set_0_18000">
-<property name="text"><string>18k</string></property>
-</widget>
-</item>
-<item row="2" column="3">
-<widget class="QPushButton" name="spindle_set_0_24000">
-<property name="text"><string>24k</string></property>
-</widget>
-</item>
-<item row="3" column="0" colspan="2">
-<widget class="QLabel" name="label_13">
-<property name="text"><string>Programmed</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item row="3" column="2" colspan="2">
-<widget class="QLabel" name="spindle_speed_lb">
-<property name="text"><string>0</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-<property name="role" stdset="0"><string>status</string></property>
-</widget>
-</item>
-<item row="4" column="0" colspan="2">
-<widget class="QLabel" name="label_14">
-<property name="text"><string>With override</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item row="4" column="2" colspan="2">
-<widget class="QLabel" name="spindle_cmd_speed_lb">
-<property name="text"><string>0</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-<property name="role" stdset="0"><string>status</string></property>
-</widget>
-</item>
-<item row="5" column="0" colspan="2">
-<widget class="QLabel" name="label_15">
-<property name="text"><string>PWM duty to VFD (%)</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item row="5" column="2" colspan="2">
-<widget class="QLabel" name="spindle_duty_lb">
-<property name="text"><string>0.0</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-<property name="role" stdset="0"><string>status</string></property>
-<property name="function" stdset="0"><string>hal_pin</string></property>
-<property name="pin_name" stdset="0"><string>spindle-duty</string></property>
-<property name="hal_type" stdset="0"><string>float</string></property>
-<property name="precision" stdset="0"><string>1</string></property>
-</widget>
-</item>
-<item row="6" column="0" colspan="4">
-<widget class="QLabel" name="led_spindle_relay">
-<property name="text"><string>RELAY OFF</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
-<property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
-<property name="pin_name" stdset="0"><string>spindle-relay</string></property>
-<property name="on_text" stdset="0"><string>RELAY ON</string></property>
-<property name="off_text" stdset="0"><string>RELAY OFF</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QGroupBox" name="coolant_gb">
-<property name="title"><string>Coolant</string></property>
-<layout class="QHBoxLayout" name="hboxlayout_5">
-<item>
-<widget class="QPushButton" name="flood_pb">
-<property name="text"><string>Flood (P2-17) </string></property>
-<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
-<property name="led_indicator" stdset="0"><bool>true</bool></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="mist_pb">
-<property name="text"><string>Mist (P2-16) </string></property>
-<property name="minimumSize"><size><width>0</width><height>44</height></size></property>
-<property name="led_indicator" stdset="0"><bool>true</bool></property>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QLabel" name="spindle_help_lb">
-<property name="text"><string>No reverse: the Avid spindle runs CW only. The VFD sets its own spin-up time; S words below 1000 rpm are raised to 1000. Check the VFD display against the PWM duty when calibrating [SPINDLE_0]DUTY_PER_RPM.</string></property>
-<property name="wordWrap"><bool>true</bool></property>
-</widget>
-</item>
-<item>
-<spacer name="spacer_4"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
-</item>
-</layout>
-</widget>
 <widget class="QWidget" name="plate_tab"><attribute name="title"><string>Touch Plate</string></attribute>
 <layout class="QVBoxLayout" name="vboxlayout_5">
 <item>

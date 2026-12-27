@@ -94,12 +94,17 @@ is on, and go safe on E-stop or comms loss.
 
 Layout for a monitor and mouse: top bar (E-stop, power, Home All, file,
 cycle start / hold / stop, state, PP2-E link and E-stop loop lamps), left
-column (work and machine DRO with Zero and Home buttons, jog, overrides),
-centre (tool path plot and G-code), and tabs on the right:
+column (work and machine DRO with Zero and Home buttons, jog, spindle and
+coolant, overrides), centre (tool path plot and G-code), and tabs on the
+right. The left column needs a window about 1,000 px tall (a 1080p monitor).
 
-- **Spindle**: on (CW only, reverse disabled), off, speed 1,000–25,000 rpm
-  with presets, programmed and overridden speed, the PWM duty going to the
-  VFD (for calibrating `DUTY_PER_RPM`), relay lamp; flood and mist.
+The spindle and coolant panel stays visible whichever tab is open: on (CW
+only, reverse disabled), off, relay lamp, speed 1,000–25,000 rpm with presets,
+programmed and overridden speed, the PWM duty going to the VFD (for
+calibrating `DUTY_PER_RPM`), flood and mist.
+
+Tabs:
+
 - **Touch Plate**: Enable Probing (also blocks the spindle and MDI), a
   PLATE CONTACT lamp for testing the clip, the plate settings (thickness,
   search distance, search and latch feed, retract; stored in `linuxcnc.var`)

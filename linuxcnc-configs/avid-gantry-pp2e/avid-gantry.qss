@@ -202,6 +202,20 @@ QSlider::handle:horizontal {
 	border-radius: 9px;
 }
 
+QSlider::groove:vertical {
+	width: 8px;
+	background: #0d0f12;
+	border: 1px solid #3c4048;
+	border-radius: 4px;
+}
+
+QSlider::handle:vertical {
+	height: 18px;
+	margin: 0 -6px;
+	background: #9ecbff;
+	border-radius: 9px;
+}
+
 /* Tabs */
 QTabWidget::pane {
 	border: 1px solid #3c4048;

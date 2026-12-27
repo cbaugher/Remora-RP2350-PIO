@@ -148,7 +148,8 @@ QPushButton#run_pb:disabled, QPushButton#pause_pb:disabled, QPushButton#stop_pb:
 QPushButton[objectName^="jog_"] {
 	font-size: 14pt;
 	font-weight: bold;
-	min-width: 64px;
+	min-width: 40px;
+	max-width: 40px;
 }
 
 QPushButton#probe_z_plate_pb {

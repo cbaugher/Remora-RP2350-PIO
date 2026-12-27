@@ -137,7 +137,10 @@ Tabs:
 - **Messages**: errors, information, Show HAL / HAL Meter / HAL Scope.
 
 Jogging: buttons or Ctrl + arrows (X/Y) and Ctrl + PgUp/PgDn (Z), Shift for
-fast; Ctrl + number picks the step. Y can't be jogged before homing:
+fast; Ctrl + number picks the step. Slow, Medium and Fast set the jog speed
+to 300, 1,500 and 6,000 mm/min, and the slider sets anything up to 15,240. To
+change a preset, edit its text and the number at the end of its object name
+(`speed_set_1500`) in Qt Designer. Y can't be jogged before homing:
 LinuxCNC refuses joint-mode jogs on joints with a negative `HOME_SEQUENCE`,
 so the two Y motors only jog together after Home All. FlexGUI maps axis
 letters to joints by counting unique letters, which sends Z jogs to joint 2

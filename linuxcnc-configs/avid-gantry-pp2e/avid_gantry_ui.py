@@ -9,7 +9,9 @@ Loaded by [FLEXGUI] IMPORT_PYTHON = avid_gantry_ui.  FlexGUI calls startup(paren
 2. Gantry status: INI HOME_OFFSET of Y1/Y2 and the racking that the last
    homing corrected, from joint.N.motor-offset.
 3. Squareness calculator from the diagonals of a test-cut rectangle.
-4. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
+4. Jog speed preset buttons (FlexGUI has none).  The speed is the number at the
+   end of the button name, in mm/min: speed_set_1500.
+5. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
    a stylesheet can only change them with an image, which needs a full path.
 """
 import os
@@ -42,6 +44,7 @@ QComboBox::drop-down {{ border: none; width: 22px; }}
 def startup(parent):
     _fix_joint_map(parent)
     _light_arrows(parent)
+    _jog_presets(parent)
 
     ini = parent.inifile
     parent.sq_ho = []
@@ -67,6 +70,27 @@ def _light_arrows(parent):
     up, down = f'{here}/arrow_up.png', f'{here}/arrow_down.png'
     if os.path.isfile(up) and os.path.isfile(down):
         parent.setStyleSheet(parent.styleSheet() + ARROW_QSS.format(up=up, down=down))
+
+
+def _jog_presets(parent):
+    presets = {}
+    for name in parent.child_names:
+        m = re.fullmatch(r'speed_set_(\d+)', name)
+        if m:
+            presets[int(m.group(1))] = getattr(parent, name)
+
+    def show(value):  # light the button that matches the slider
+        for speed, button in presets.items():
+            button.setChecked(speed == value)
+
+    def choose(speed, _checked=False):
+        parent.jog_vel_sl.setValue(speed)
+        show(parent.jog_vel_sl.value())
+
+    for speed, button in presets.items():
+        button.clicked.connect(partial(choose, speed))
+    parent.jog_vel_sl.valueChanged.connect(show)
+    show(parent.jog_vel_sl.value())
 
 
 def _fix_joint_map(parent):

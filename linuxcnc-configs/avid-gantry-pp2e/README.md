@@ -15,6 +15,7 @@ over Ethernet. LinuxCNC 2.9, FlexGUI operator screen (see "Operator screen").
 | `subroutines/touch_plate_z.ngc` | Touch-plate Z routine `o<touch_plate_z>` |
 | `linuxcnc.var` | Starter parameter file with the touch-plate settings #3000–#3004 |
 | `tool.tbl` | Example tool table |
+| `avid_offsets.py` | Offsets tab: editable work offsets and tool table |
 | `arrow_up.png`, `arrow_down.png` | Number box arrows, used by `avid_gantry_ui.py` |
 
 ## Pin map
@@ -128,8 +129,16 @@ Tabs:
   to Y2 drive spacing and which side Y2 is on. It gives the skew and the new
   `[JOINT_2] HOME_OFFSET` (a larger value moves Y2 back toward its switch).
   Edit the INI, restart, home and cut again to confirm.
-- **MDI**: MDI line and history, set X/Y/Z to a value in any work offset,
-  G54–G59.
+- **Offsets**: G54–G59 with their X, Y and Z values (the active one is
+  highlighted), the G54–G59 and Set X/Y/Z buttons, and the tool table (length,
+  diameter, description; the tool in the spindle is highlighted). Double-click
+  a value to change it; numbers ask for confirmation first. Work offsets can
+  be edited when the machine is on, homed and idle (they are sent as `G10 L2`),
+  the tool table whenever it is idle (the edit goes to `tool.tbl`). Values are
+  always mm, also when G20 is active. A new length for the tool in the spindle
+  applies after the next `G43`. Add or remove tools with Edit Tool Table on
+  the Tools tab.
+- **MDI**: MDI line and history.
 - **Tools**: tool in spindle, change tool, tool table. M6 opens FlexGUI's
   built-in manual tool change prompt (`MANUAL_TOOL_CHANGE = True`; it wires
   `iocontrol.0.tool-*` itself, so don't load `hal_manualtoolchange`). Touch

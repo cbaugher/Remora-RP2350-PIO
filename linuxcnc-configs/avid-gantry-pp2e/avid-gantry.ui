@@ -1260,29 +1260,85 @@ the last home (Y2 vs Y1)</string></property>
 </item>
 </layout>
 </widget>
-<widget class="QWidget" name="mdi_tab"><attribute name="title"><string>MDI</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_7">
+<widget class="QWidget" name="offsets_tab"><attribute name="title"><string>Offsets</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_13" stretch="0,0,0,1,0">
 <item>
-<layout class="QHBoxLayout" name="hboxlayout_8" stretch="1,0">
+<widget class="QGroupBox" name="work_offsets_gb">
+<property name="title"><string>Work offsets (mm)</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_14">
 <item>
-<widget class="QLineEdit" name="mdi_command_le">
-<property name="placeholderText"><string>MDI command</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="run_mdi_pb">
-<property name="text"><string>Run</string></property>
+<widget class="QTableWidget" name="work_offsets_tw">
+<property name="minimumSize"><size><width>0</width><height>206</height></size></property>
+<property name="maximumSize"><size><width>16777215</width><height>206</height></size></property>
+<property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
+<row>
+<property name="text"><string>G54</string></property>
+</row>
+<row>
+<property name="text"><string>G55</string></property>
+</row>
+<row>
+<property name="text"><string>G56</string></property>
+</row>
+<row>
+<property name="text"><string>G57</string></property>
+</row>
+<row>
+<property name="text"><string>G58</string></property>
+</row>
+<row>
+<property name="text"><string>G59</string></property>
+</row>
+<column>
+<property name="text"><string>X</string></property>
+</column>
+<column>
+<property name="text"><string>Y</string></property>
+</column>
+<column>
+<property name="text"><string>Z</string></property>
+</column>
 </widget>
 </item>
 </layout>
-</item>
-<item>
-<widget class="QListWidget" name="mdi_history_lw">
 </widget>
 </item>
 <item>
-<widget class="QPushButton" name="clear_mdi_history_pb">
-<property name="text"><string>Clear History</string></property>
+<widget class="QGroupBox" name="cs_gb">
+<property name="title"><string>Use work offset</string></property>
+<layout class="QGridLayout" name="gridlayout_11">
+<item row="0" column="0">
+<widget class="QPushButton" name="change_cs_1">
+<property name="text"><string>G54</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QPushButton" name="change_cs_2">
+<property name="text"><string>G55</string></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QPushButton" name="change_cs_3">
+<property name="text"><string>G56</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="change_cs_4">
+<property name="text"><string>G57</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="change_cs_5">
+<property name="text"><string>G58</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="change_cs_6">
+<property name="text"><string>G59</string></property>
+</widget>
+</item>
+</layout>
 </widget>
 </item>
 <item>
@@ -1322,40 +1378,61 @@ the last home (Y2 vs Y1)</string></property>
 </widget>
 </item>
 <item>
-<widget class="QGroupBox" name="cs_gb">
-<property name="title"><string>Work offset</string></property>
-<layout class="QGridLayout" name="gridlayout_11">
-<item row="0" column="0">
-<widget class="QPushButton" name="change_cs_1">
-<property name="text"><string>G54</string></property>
-</widget>
-</item>
-<item row="0" column="1">
-<widget class="QPushButton" name="change_cs_2">
-<property name="text"><string>G55</string></property>
-</widget>
-</item>
-<item row="0" column="2">
-<widget class="QPushButton" name="change_cs_3">
-<property name="text"><string>G56</string></property>
-</widget>
-</item>
-<item row="1" column="0">
-<widget class="QPushButton" name="change_cs_4">
-<property name="text"><string>G57</string></property>
-</widget>
-</item>
-<item row="1" column="1">
-<widget class="QPushButton" name="change_cs_5">
-<property name="text"><string>G58</string></property>
-</widget>
-</item>
-<item row="1" column="2">
-<widget class="QPushButton" name="change_cs_6">
-<property name="text"><string>G59</string></property>
+<widget class="QGroupBox" name="tool_table_gb">
+<property name="title"><string>Tool table (mm)</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_15">
+<item>
+<widget class="QTableWidget" name="tool_table_tw">
+<property name="minimumSize"><size><width>0</width><height>120</height></size></property>
+<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
+<column>
+<property name="text"><string>Tool</string></property>
+</column>
+<column>
+<property name="text"><string>Length Z</string></property>
+</column>
+<column>
+<property name="text"><string>Diameter</string></property>
+</column>
+<column>
+<property name="text"><string>Description</string></property>
+</column>
 </widget>
 </item>
 </layout>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="offsets_note_lb">
+<property name="text"><string>Double-click a value to change it.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="mdi_tab"><attribute name="title"><string>MDI</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_7">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_8" stretch="1,0">
+<item>
+<widget class="QLineEdit" name="mdi_command_le">
+<property name="placeholderText"><string>MDI command</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="run_mdi_pb">
+<property name="text"><string>Run</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QListWidget" name="mdi_history_lw">
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="clear_mdi_history_pb">
+<property name="text"><string>Clear History</string></property>
 </widget>
 </item>
 </layout>

@@ -11,7 +11,8 @@ Loaded by [FLEXGUI] IMPORT_PYTHON = avid_gantry_ui.  FlexGUI calls startup(paren
 3. Squareness calculator from the diagonals of a test-cut rectangle.
 4. Jog speed preset buttons (FlexGUI has none).  The speed is the number at the
    end of the button name, in mm/min: speed_set_1500.
-5. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
+5. Offsets tab (avid_offsets.py).
+6. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
    a stylesheet can only change them with an image, which needs a full path.
 """
 import os
@@ -19,6 +20,8 @@ import re
 from functools import partial
 
 import hal
+
+import avid_offsets
 
 
 ARROW_QSS = """
@@ -61,6 +64,7 @@ def startup(parent):
     parent.sq_side_cb.addItem('X min side (left)', -1)
     parent.sq_calc_pb.clicked.connect(partial(calc_square, parent))
 
+    avid_offsets.startup(parent)
     parent.user_timer.timeout.connect(partial(update_gantry, parent))
     parent.user_timer.start(250)
 

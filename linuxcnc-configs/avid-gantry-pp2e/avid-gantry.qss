@@ -163,7 +163,7 @@ QPushButton#probing_enable_pb:enabled:checked {
 }
 
 /* Inputs */
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QListWidget {
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QListWidget, QTableWidget {
 	background-color: #0d0f12;
 	border: 1px solid #3c4048;
 	border-radius: 4px;
@@ -215,6 +215,37 @@ QSlider::handle:vertical {
 	margin: 0 -6px;
 	background: #9ecbff;
 	border-radius: 9px;
+}
+
+/* Offsets tab */
+QTableWidget {
+	gridline-color: #30343b;
+	padding: 0;
+	font-family: "DejaVu Sans Mono", monospace;
+	font-size: 10pt;
+}
+
+QTableWidget::item:selected {
+	border: 1px solid #9ecbff;
+	color: #ffffff;
+}
+
+QTableWidget QLineEdit {
+	border: none;
+	border-radius: 0;
+	padding: 0 2px;
+	background-color: #343a43;
+}
+
+QHeaderView, QHeaderView::section, QTableCornerButton::section {
+	background-color: #22262c;
+}
+
+QHeaderView::section {
+	border: none;
+	border-right: 1px solid #30343b;
+	border-bottom: 1px solid #30343b;
+	padding: 3px 6px;
 }
 
 /* Tabs */

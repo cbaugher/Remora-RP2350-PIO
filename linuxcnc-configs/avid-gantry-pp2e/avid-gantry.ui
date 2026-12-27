@@ -115,7 +115,7 @@
 <property name="pin_name" stdset="0"><string>pp2e-link</string></property>
 <property name="on_text" stdset="0"><string>PP2-E LINK OK</string></property>
 <property name="off_text" stdset="0"><string>PP2-E NO LINK</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -128,7 +128,7 @@
 <property name="pin_name" stdset="0"><string>estop-loop</string></property>
 <property name="on_text" stdset="0"><string>E-STOP LOOP OK</string></property>
 <property name="off_text" stdset="0"><string>E-STOP LOOP OPEN</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -418,7 +418,7 @@
 <property name="pin_name" stdset="0"><string>spindle-relay</string></property>
 <property name="on_text" stdset="0"><string>RELAY ON</string></property>
 <property name="off_text" stdset="0"><string>RELAY OFF</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -525,7 +525,7 @@
 <layout class="QHBoxLayout" name="hboxlayout_5">
 <item>
 <widget class="QPushButton" name="flood_pb">
-<property name="text"><string>Flood </string></property>
+<property name="text"><string>Flood (P2-17) </string></property>
 <property name="toolTip"><string>Flood coolant (P2-17)</string></property>
 <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
 <property name="led_indicator" stdset="0"><bool>true</bool></property>
@@ -533,7 +533,7 @@
 </item>
 <item>
 <widget class="QPushButton" name="mist_pb">
-<property name="text"><string>Mist </string></property>
+<property name="text"><string>Mist (P2-16) </string></property>
 <property name="toolTip"><string>Mist coolant (P2-16)</string></property>
 <property name="minimumSize"><size><width>0</width><height>44</height></size></property>
 <property name="led_indicator" stdset="0"><bool>true</bool></property>
@@ -753,7 +753,7 @@
 <property name="pin_name" stdset="0"><string>probe-contact</string></property>
 <property name="on_text" stdset="0"><string>PLATE CONTACT</string></property>
 <property name="off_text" stdset="0"><string>PLATE OPEN</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -918,7 +918,7 @@
 <property name="pin_name" stdset="0"><string>x-home</string></property>
 <property name="on_text" stdset="0"><string>X- HOME TRIPPED</string></property>
 <property name="off_text" stdset="0"><string>X- home clear</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -931,7 +931,7 @@
 <property name="pin_name" stdset="0"><string>z-home</string></property>
 <property name="on_text" stdset="0"><string>Z+ HOME TRIPPED</string></property>
 <property name="off_text" stdset="0"><string>Z+ home clear</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -944,7 +944,7 @@
 <property name="pin_name" stdset="0"><string>y1-home</string></property>
 <property name="on_text" stdset="0"><string>Y1- HOME TRIPPED</string></property>
 <property name="off_text" stdset="0"><string>Y1- home clear</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -957,7 +957,7 @@
 <property name="pin_name" stdset="0"><string>y2-home</string></property>
 <property name="on_text" stdset="0"><string>Y2- HOME TRIPPED</string></property>
 <property name="off_text" stdset="0"><string>Y2- home clear</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -970,7 +970,7 @@
 <property name="pin_name" stdset="0"><string>y-max</string></property>
 <property name="on_text" stdset="0"><string>Y+ LIMIT TRIPPED</string></property>
 <property name="off_text" stdset="0"><string>Y+ limit clear</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -983,7 +983,7 @@
 <property name="pin_name" stdset="0"><string>y1-homed</string></property>
 <property name="on_text" stdset="0"><string>Y1 HOMED</string></property>
 <property name="off_text" stdset="0"><string>Y1 NOT HOMED</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>
@@ -996,7 +996,7 @@
 <property name="pin_name" stdset="0"><string>y2-homed</string></property>
 <property name="on_text" stdset="0"><string>Y2 HOMED</string></property>
 <property name="off_text" stdset="0"><string>Y2 NOT HOMED</string></property>
-<property name="font_family" stdset="0"><string>Sans Serif 10</string></property>
+<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
 <property name="font_bold" stdset="0"><bool>true</bool></property>
 </widget>
 </item>

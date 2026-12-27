@@ -9,15 +9,39 @@ Loaded by [FLEXGUI] IMPORT_PYTHON = avid_gantry_ui.  FlexGUI calls startup(paren
 2. Gantry status: INI HOME_OFFSET of Y1/Y2 and the racking that the last
    homing corrected, from joint.N.motor-offset.
 3. Squareness calculator from the diagonals of a test-cut rectangle.
+4. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
+   a stylesheet can only change them with an image, which needs a full path.
 """
+import os
 import re
 from functools import partial
 
 import hal
 
 
+ARROW_QSS = """
+QAbstractSpinBox {{ padding-right: 24px; }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
+    subcontrol-origin: border;
+    width: 22px;
+    border-left: 1px solid #3c4048;
+}}
+QAbstractSpinBox::up-button {{ subcontrol-position: top right; }}
+QAbstractSpinBox::down-button {{ subcontrol-position: bottom right; }}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{
+    background: #343a43;
+}}
+QAbstractSpinBox::up-arrow {{ image: url("{up}"); width: 10px; height: 6px; }}
+QAbstractSpinBox::down-arrow, QComboBox::down-arrow {{
+    image: url("{down}"); width: 10px; height: 6px;
+}}
+QComboBox::drop-down {{ border: none; width: 22px; }}
+"""
+
+
 def startup(parent):
     _fix_joint_map(parent)
+    _light_arrows(parent)
 
     ini = parent.inifile
     parent.sq_ho = []
@@ -36,6 +60,13 @@ def startup(parent):
 
     parent.user_timer.timeout.connect(partial(update_gantry, parent))
     parent.user_timer.start(250)
+
+
+def _light_arrows(parent):
+    here = os.path.dirname(os.path.abspath(__file__)).replace(os.sep, '/')
+    up, down = f'{here}/arrow_up.png', f'{here}/arrow_down.png'
+    if os.path.isfile(up) and os.path.isfile(down):
+        parent.setStyleSheet(parent.styleSheet() + ARROW_QSS.format(up=up, down=down))
 
 
 def _fix_joint_map(parent):

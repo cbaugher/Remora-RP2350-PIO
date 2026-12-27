@@ -16,6 +16,7 @@
 <property name="toolTip"><string>Toggle E-Stop (F1)</string></property>
 <property name="minimumSize"><size><width>0</width><height>54</height></size></property>
 <property name="led_indicator" stdset="0"><bool>true</bool></property>
+<property name="led_off_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
 </widget>
 </item>
 <item>
@@ -32,6 +33,7 @@
 <property name="toolTip"><string>Z, then X, then Y1+Y2 together (squares the gantry)</string></property>
 <property name="minimumSize"><size><width>0</width><height>54</height></size></property>
 <property name="led_indicator" stdset="0"><bool>true</bool></property>
+<property name="led_off_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
 </widget>
 </item>
 <item>
@@ -108,28 +110,30 @@
 </item>
 <item row="1" column="0">
 <widget class="QLabel" name="led_pp2e_link">
-<property name="text"><string>PP2-E NO LINK</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>PP2-E link</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>pp2e-link</string></property>
-<property name="on_text" stdset="0"><string>PP2-E LINK OK</string></property>
-<property name="off_text" stdset="0"><string>PP2-E NO LINK</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="1" column="1">
 <widget class="QLabel" name="led_estop_loop">
-<property name="text"><string>E-STOP LOOP OPEN</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>E-stop loop</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>estop-loop</string></property>
-<property name="on_text" stdset="0"><string>E-STOP LOOP OK</string></property>
-<property name="off_text" stdset="0"><string>E-STOP LOOP OPEN</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 </layout>
@@ -411,15 +415,16 @@
 </item>
 <item>
 <widget class="QLabel" name="led_spindle_relay">
-<property name="text"><string>RELAY OFF</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Relay</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>spindle-relay</string></property>
-<property name="on_text" stdset="0"><string>RELAY ON</string></property>
-<property name="off_text" stdset="0"><string>RELAY OFF</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 </layout>
@@ -746,15 +751,16 @@
 </item>
 <item>
 <widget class="QLabel" name="led_probe_contact">
-<property name="text"><string>PLATE OPEN</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Plate contact</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>probe-contact</string></property>
-<property name="on_text" stdset="0"><string>PLATE CONTACT</string></property>
-<property name="off_text" stdset="0"><string>PLATE OPEN</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 </layout>
@@ -830,7 +836,7 @@
 <widget class="QDoubleSpinBox" name="plate_latch_feed_dsb">
 <property name="decimals"><number>0</number></property>
 <property name="minimum"><double>1.0</double></property>
-<property name="maximum"><double>200.0</double></property>
+<property name="maximum"><double>100.0</double></property>
 <property name="singleStep"><double>1.0</double></property>
 <property name="value"><double>25.0</double></property>
 <property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
@@ -892,7 +898,7 @@
 <widget class="QLabel" name="plate_help_lb">
 <property name="text"><string>1. Home the machine and turn the spindle off.
 2. Clip the lead to the bit, set the plate under it.
-3. Touch the plate to the bit: PLATE CONTACT must light.
+3. Touch the plate to the bit: the Plate contact LED must turn green.
 4. Jog Z to within the search distance of the plate.
 5. Enable Probing, press Touch Off Z, then remove the plate and clip.</string></property>
 <property name="wordWrap"><bool>true</bool></property>
@@ -911,93 +917,100 @@
 <layout class="QGridLayout" name="gridlayout_7">
 <item row="0" column="0">
 <widget class="QLabel" name="led_x_home">
-<property name="text"><string>X- home clear</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>X- home</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>x-home</string></property>
-<property name="on_text" stdset="0"><string>X- HOME TRIPPED</string></property>
-<property name="off_text" stdset="0"><string>X- home clear</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="0" column="1">
 <widget class="QLabel" name="led_z_home">
-<property name="text"><string>Z+ home clear</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Z+ home</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>z-home</string></property>
-<property name="on_text" stdset="0"><string>Z+ HOME TRIPPED</string></property>
-<property name="off_text" stdset="0"><string>Z+ home clear</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="1" column="0">
 <widget class="QLabel" name="led_y1_home">
-<property name="text"><string>Y1- home clear</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Y1- home</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>y1-home</string></property>
-<property name="on_text" stdset="0"><string>Y1- HOME TRIPPED</string></property>
-<property name="off_text" stdset="0"><string>Y1- home clear</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="1" column="1">
 <widget class="QLabel" name="led_y2_home">
-<property name="text"><string>Y2- home clear</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Y2- home</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>y2-home</string></property>
-<property name="on_text" stdset="0"><string>Y2- HOME TRIPPED</string></property>
-<property name="off_text" stdset="0"><string>Y2- home clear</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="2" column="0" colspan="2">
 <widget class="QLabel" name="led_y_max">
-<property name="text"><string>Y+ limit clear</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Y+ limit</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>y-max</string></property>
-<property name="on_text" stdset="0"><string>Y+ LIMIT TRIPPED</string></property>
-<property name="off_text" stdset="0"><string>Y+ limit clear</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="3" column="0">
 <widget class="QLabel" name="led_y1_homed">
-<property name="text"><string>Y1 NOT HOMED</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Y1 homed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>y1-homed</string></property>
-<property name="on_text" stdset="0"><string>Y1 HOMED</string></property>
-<property name="off_text" stdset="0"><string>Y1 NOT HOMED</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 <item row="3" column="1">
 <widget class="QLabel" name="led_y2_homed">
-<property name="text"><string>Y2 NOT HOMED</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="text"><string>Y2 homed</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
 <property name="minimumSize"><size><width>0</width><height>30</height></size></property>
-<property name="function" stdset="0"><string>hal_led_text</string></property>
+<property name="function" stdset="0"><string>hal_led_label</string></property>
 <property name="pin_name" stdset="0"><string>y2-homed</string></property>
-<property name="on_text" stdset="0"><string>Y2 HOMED</string></property>
-<property name="off_text" stdset="0"><string>Y2 NOT HOMED</string></property>
-<property name="font_family" stdset="0"><font><family>Sans Serif</family><pointsize>10</pointsize></font></property>
-<property name="font_bold" stdset="0"><bool>true</bool></property>
+<property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
+<property name="led_off_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
+<property name="led_diameter" stdset="0"><number>16</number></property>
+<property name="led_top_offset" stdset="0"><number>7</number></property>
+<property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
 </item>
 </layout>
@@ -1244,7 +1257,7 @@ the last home (Y2 vs Y1)</string></property>
 <item>
 <widget class="QGroupBox" name="touchoff_gb">
 <property name="title"><string>Set work position</string></property>
-<layout class="QGridLayout" name="gridlayout_10">
+<layout class="QGridLayout" name="gridlayout_10" columnstretch="1,1,1">
 <item row="0" column="0">
 <widget class="QLabel" name="label_35">
 <property name="text"><string>Value</string></property>

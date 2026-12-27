@@ -15,6 +15,7 @@ over Ethernet. LinuxCNC 2.9, FlexGUI operator screen (see "Operator screen").
 | `subroutines/touch_plate_z.ngc` | Touch-plate Z routine `o<touch_plate_z>` |
 | `linuxcnc.var` | Starter parameter file with the touch-plate settings #3000–#3004 |
 | `tool.tbl` | Example tool table |
+| `arrow_up.png`, `arrow_down.png` | Number box arrows, used by `avid_gantry_ui.py` |
 
 ## Pin map
 
@@ -103,10 +104,13 @@ only, reverse disabled), off, relay lamp, speed 1,000–25,000 rpm with presets,
 programmed and overridden speed, the PWM duty going to the VFD (for
 calibrating `DUTY_PER_RPM`), flood and mist.
 
+LEDs: grey = inactive, green = good or active, amber = home switch tripped or
+motor not homed, red = fault (no PP2-E link, E-stop loop open, Y+ limit).
+
 Tabs:
 
 - **Touch Plate**: Enable Probing (also blocks the spindle and MDI), a
-  PLATE CONTACT lamp for testing the clip, the plate settings (thickness,
+  Plate contact LED for testing the clip, the plate settings (thickness,
   search distance, search and latch feed, retract; stored in `linuxcnc.var`)
   and Touch Off Z. The routine searches down, backs off 2 mm, re-touches at
   the latch feed, sets Z so the contact point equals the plate thickness

@@ -78,7 +78,7 @@ QLabel#sq_result_lb {
 }
 
 /* Lamps: text with a round LED at the right (FlexGUI hal_led_label).  The LED
-   is centred by led_top_offset (7) + led_diameter (16) in the 30 px height. */
+   is centred by led_top_offset (7) + the default 15 px diameter in the 30 px height. */
 IndicatorLabel {
 	min-height: 30px;
 	max-height: 30px;
@@ -94,9 +94,11 @@ QPushButton {
 	min-height: 26px;
 }
 
-/* Room for the LED in the corner (FlexGUI led_indicator buttons) */
+/* Room for the LED in the corner: 15 px wide, 5 px from the edge (FlexGUI
+   defaults).  Same on both sides so the text stays centred. */
 IndicatorButton {
-	padding-right: 20px;
+	padding-left: 26px;
+	padding-right: 26px;
 }
 
 QPushButton:hover {

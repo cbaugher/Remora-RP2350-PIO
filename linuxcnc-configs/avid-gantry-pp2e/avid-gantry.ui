@@ -117,7 +117,6 @@
 <property name="pin_name" stdset="0"><string>pp2e-link</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -131,7 +130,6 @@
 <property name="pin_name" stdset="0"><string>estop-loop</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -422,7 +420,6 @@
 <property name="pin_name" stdset="0"><string>spindle-relay</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -758,7 +755,6 @@
 <property name="pin_name" stdset="0"><string>probe-contact</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -924,7 +920,6 @@
 <property name="pin_name" stdset="0"><string>x-home</string></property>
 <property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -938,7 +933,6 @@
 <property name="pin_name" stdset="0"><string>z-home</string></property>
 <property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -952,7 +946,6 @@
 <property name="pin_name" stdset="0"><string>y1-home</string></property>
 <property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -966,7 +959,6 @@
 <property name="pin_name" stdset="0"><string>y2-home</string></property>
 <property name="led_on_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -980,7 +972,6 @@
 <property name="pin_name" stdset="0"><string>y-max</string></property>
 <property name="led_on_color" stdset="0"><color><red>239</red><green>68</green><blue>68</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>63</red><green>69</green><blue>80</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -994,7 +985,6 @@
 <property name="pin_name" stdset="0"><string>y1-homed</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>
@@ -1008,7 +998,6 @@
 <property name="pin_name" stdset="0"><string>y2-homed</string></property>
 <property name="led_on_color" stdset="0"><color><red>34</red><green>197</green><blue>94</blue></color></property>
 <property name="led_off_color" stdset="0"><color><red>245</red><green>158</green><blue>11</blue></color></property>
-<property name="led_diameter" stdset="0"><number>16</number></property>
 <property name="led_top_offset" stdset="0"><number>7</number></property>
 <property name="led_right_offset" stdset="0"><number>4</number></property>
 </widget>

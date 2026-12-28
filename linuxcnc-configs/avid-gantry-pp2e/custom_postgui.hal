@@ -10,7 +10,7 @@ net estop-loop-ok       => flexhal.estop-loop
 net spindle-on          => flexhal.spindle-relay
 net spindle-duty        => flexhal.spindle-duty
 
-# Touch Plate tab (true while the bit touches the plate)
+# Tools & Touch Plate tab (true while the bit touches the plate)
 net probe-in            => flexhal.probe-contact
 
 # Gantry tab: switch states (true = tripped) and Y1/Y2 homed

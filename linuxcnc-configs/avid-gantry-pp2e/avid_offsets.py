@@ -1,4 +1,4 @@
-"""Offsets tab of the Avid gantry FlexGUI screen: editable G54-G59 and tool table.
+"""Avid gantry FlexGUI screen: editable G54-G59 (Offsets tab) and tool table.
 
 Started by avid_gantry_ui.py.
 
@@ -10,7 +10,7 @@ the table always shows what LinuxCNC holds.
 
 Tool table.  An edit changes only that word of the tool's line in the tool
 table file, and LinuxCNC reloads the file.  Add or remove tools with Edit Tool
-Table on the Tools tab.
+Table below it.
 
 Values are kept in mm and shown in the units of avid_units.py.
 """
@@ -104,14 +104,13 @@ def _lock(parent):
         triggers = EDIT if ok else QAbstractItemView.EditTrigger.NoEditTriggers
         if table.editTriggers() != triggers:
             table.setEditTriggers(triggers)
-    if _work_ok(parent):
-        note = 'Double-click a value to change it.'
-    elif _idle(parent):
-        note = 'Work offsets are locked until the machine is on and homed.'
-    else:
-        note = 'Locked while the machine is running or probing.'
-    if parent.offsets_note_lb.text() != note:
-        parent.offsets_note_lb.setText(note)
+    edit, locked = 'Double-click a value to change it.', 'Locked while the machine is running or probing.'
+    idle = _idle(parent)
+    work = 'Work offsets are locked until the machine is on and homed.' if idle else locked
+    for label, note in ((parent.offsets_note_lb, edit if _work_ok(parent) else work),
+                        (parent.tools_note_lb, edit if idle else locked)):
+        if label.text() != note:
+            label.setText(note)
 
 
 # --- display ---------------------------------------------------------------

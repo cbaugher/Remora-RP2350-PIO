@@ -1,7 +1,7 @@
 (Touch off Z on a touch plate - Avid gantry, RP23-PP2-E)
 (Called from the FlexGUI "Touch Off Z on Plate" button: o<touch_plate_z> call)
 (Probe input: P2-9, plate NO to GND -> motion.probe-input)
-(Settings, machine units mm, set on the Touch Plate tab and kept in linuxcnc.var:)
+(Settings, machine units mm, set on the Tools & Touch Plate tab and kept in linuxcnc.var:)
 (  #3000 plate thickness   #3001 search distance   #3002 search feed mm/min)
 (  #3003 latch feed        #3004 retract above the plate)
 (G38.2 stops with an error if the plate is already in contact or never touched.)
@@ -11,7 +11,7 @@ o<touch_plate_z> sub
   G21 G90 G94
 
   o100 if [#3000 LT 0 OR #3001 LE 0 OR #3002 LE 0 OR #3003 LE 0 OR #3004 LE 0]
-    (abort, Touch plate settings must be positive - check the Touch Plate tab)
+    (abort, Touch plate settings must be positive - check the Tools & Touch Plate tab)
   o100 endif
   o110 if [#3003 GT 100]
     (abort, Latch feed above 100 mm/min - lower it for an accurate touch)

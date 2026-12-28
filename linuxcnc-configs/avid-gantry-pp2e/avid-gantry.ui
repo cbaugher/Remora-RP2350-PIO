@@ -778,8 +778,80 @@
 <property name="currentIndex"><number>0</number></property>
 <property name="minimumSize"><size><width>500</width><height>0</height></size></property>
 <property name="maximumSize"><size><width>560</width><height>16777215</height></size></property>
-<widget class="QWidget" name="plate_tab"><attribute name="title"><string>Touch Plate</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_5">
+<widget class="QWidget" name="tool_tab"><attribute name="title"><string>Tools &amp;&amp; Touch Plate</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_8" stretch="0,1,0,0,0,0,0">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_9" stretch="0,0,1,0">
+<item>
+<widget class="QLabel" name="label_36">
+<property name="text"><string>Tool in spindle</string></property>
+<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="tool_in_spindle_lb">
+<property name="minimumSize"><size><width>44</width><height>0</height></size></property>
+<property name="text"><string>0</string></property>
+<property name="alignment"><set>Qt::AlignCenter</set></property>
+<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
+<property name="role" stdset="0"><string>status</string></property>
+</widget>
+</item>
+<item>
+<widget class="QComboBox" name="tool_change_cb">
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="tool_change_pb">
+<property name="text"><string>Change Tool</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QGroupBox" name="tool_table_gb">
+<property name="title"><string>Tool table (mm)</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_15">
+<item>
+<widget class="QTableWidget" name="tool_table_tw">
+<property name="minimumSize"><size><width>0</width><height>120</height></size></property>
+<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
+<column>
+<property name="text"><string>Tool</string></property>
+</column>
+<column>
+<property name="text"><string>Length Z</string></property>
+</column>
+<column>
+<property name="text"><string>Diameter</string></property>
+</column>
+<column>
+<property name="text"><string>Description</string></property>
+</column>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="tools_note_lb">
+<property name="text"><string>Double-click a value to change it.</string></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_11">
+<item>
+<widget class="QPushButton" name="edit_tool_table_pb">
+<property name="text"><string>Edit Tool Table</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="reload_tool_table_pb">
+<property name="text"><string>Reload Tool Table</string></property>
+</widget>
+</item>
+</layout>
+</item>
+</layout>
+</widget>
+</item>
 <item>
 <layout class="QHBoxLayout" name="hboxlayout_6">
 <item>
@@ -927,7 +999,7 @@
 </item>
 <item>
 <widget class="QLabel" name="plate_help_lb">
-<property name="text"><string>1. Home the machine and turn the spindle off.
+<property name="text"><string>1. Home, turn the spindle off, change the bit.
 2. Clip the lead to the bit, set the plate under it.
 3. Touch the plate to the bit: the Plate contact LED must turn green.
 4. Jog Z to within the search distance of the plate.
@@ -935,8 +1007,218 @@
 <property name="wordWrap"><bool>true</bool></property>
 </widget>
 </item>
+</layout>
+</widget>
+<widget class="QWidget" name="offsets_tab"><attribute name="title"><string>Offsets</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_13" stretch="0,0,0,0,1">
 <item>
-<spacer name="spacer_5"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+<widget class="QGroupBox" name="work_offsets_gb">
+<property name="title"><string>Work offsets (mm)</string></property>
+<layout class="QVBoxLayout" name="vboxlayout_14">
+<item>
+<widget class="QTableWidget" name="work_offsets_tw">
+<property name="minimumSize"><size><width>0</width><height>206</height></size></property>
+<property name="maximumSize"><size><width>16777215</width><height>206</height></size></property>
+<property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
+<row>
+<property name="text"><string>G54</string></property>
+</row>
+<row>
+<property name="text"><string>G55</string></property>
+</row>
+<row>
+<property name="text"><string>G56</string></property>
+</row>
+<row>
+<property name="text"><string>G57</string></property>
+</row>
+<row>
+<property name="text"><string>G58</string></property>
+</row>
+<row>
+<property name="text"><string>G59</string></property>
+</row>
+<column>
+<property name="text"><string>X</string></property>
+</column>
+<column>
+<property name="text"><string>Y</string></property>
+</column>
+<column>
+<property name="text"><string>Z</string></property>
+</column>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="cs_gb">
+<property name="title"><string>Use work offset</string></property>
+<layout class="QGridLayout" name="gridlayout_11">
+<item row="0" column="0">
+<widget class="QPushButton" name="change_cs_1">
+<property name="text"><string>G54</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QPushButton" name="change_cs_2">
+<property name="text"><string>G55</string></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QPushButton" name="change_cs_3">
+<property name="text"><string>G56</string></property>
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="change_cs_4">
+<property name="text"><string>G57</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="change_cs_5">
+<property name="text"><string>G58</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="change_cs_6">
+<property name="text"><string>G59</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QGroupBox" name="touchoff_gb">
+<property name="title"><string>Set work position</string></property>
+<layout class="QGridLayout" name="gridlayout_10" columnstretch="1,1,1">
+<item row="0" column="0">
+<widget class="QLabel" name="label_35">
+<property name="text"><string>Value</string></property>
+</widget>
+</item>
+<item row="0" column="1">
+<widget class="QLineEdit" name="touchoff_le">
+<property name="text"><string>0</string></property>
+</widget>
+</item>
+<item row="0" column="2">
+<widget class="QComboBox" name="touchoff_system_cb">
+</widget>
+</item>
+<item row="1" column="0">
+<widget class="QPushButton" name="touchoff_pb_x">
+<property name="text"><string>Set X</string></property>
+</widget>
+</item>
+<item row="1" column="1">
+<widget class="QPushButton" name="touchoff_pb_y">
+<property name="text"><string>Set Y</string></property>
+</widget>
+</item>
+<item row="1" column="2">
+<widget class="QPushButton" name="touchoff_pb_z">
+<property name="text"><string>Set Z</string></property>
+</widget>
+</item>
+</layout>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="offsets_note_lb">
+<property name="text"><string>Double-click a value to change it.</string></property>
+<property name="wordWrap"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<spacer name="spacer_offsets"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
+</item>
+</layout>
+</widget>
+<widget class="QWidget" name="mdi_tab"><attribute name="title"><string>MDI &amp;&amp; Messages</string></attribute>
+<layout class="QVBoxLayout" name="vboxlayout_7">
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_8" stretch="1,0">
+<item>
+<widget class="QLineEdit" name="mdi_command_le">
+<property name="placeholderText"><string>MDI command</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="run_mdi_pb">
+<property name="text"><string>Run</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QListWidget" name="mdi_history_lw">
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="clear_mdi_history_pb">
+<property name="text"><string>Clear History</string></property>
+</widget>
+</item>
+<item>
+<widget class="QLabel" name="label_37">
+<property name="text"><string>Errors</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPlainTextEdit" name="errors_pte">
+<property name="readOnly"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_12">
+<item>
+<widget class="QPushButton" name="clear_errors_pb">
+<property name="text"><string>Clear Errors</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="copy_errors_pb">
+<property name="text"><string>Copy Errors</string></property>
+</widget>
+</item>
+</layout>
+</item>
+<item>
+<widget class="QLabel" name="label_38">
+<property name="text"><string>Information</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPlainTextEdit" name="info_pte">
+<property name="readOnly"><bool>true</bool></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="clear_info_pb">
+<property name="text"><string>Clear Information</string></property>
+</widget>
+</item>
+<item>
+<layout class="QHBoxLayout" name="hboxlayout_13">
+<item>
+<widget class="QPushButton" name="show_hal_pb">
+<property name="text"><string>Show HAL</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="hal_meter_pb">
+<property name="text"><string>HAL Meter</string></property>
+</widget>
+</item>
+<item>
+<widget class="QPushButton" name="hal_scope_pb">
+<property name="text"><string>HAL Scope</string></property>
+</widget>
+</item>
+</layout>
 </item>
 </layout>
 </widget>
@@ -1250,303 +1532,6 @@ the last home (Y2 vs Y1)</string></property>
 </item>
 <item>
 <spacer name="spacer_6"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
-</item>
-</layout>
-</widget>
-<widget class="QWidget" name="offsets_tab"><attribute name="title"><string>Offsets</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_13" stretch="0,0,0,1,0">
-<item>
-<widget class="QGroupBox" name="work_offsets_gb">
-<property name="title"><string>Work offsets (mm)</string></property>
-<layout class="QVBoxLayout" name="vboxlayout_14">
-<item>
-<widget class="QTableWidget" name="work_offsets_tw">
-<property name="minimumSize"><size><width>0</width><height>206</height></size></property>
-<property name="maximumSize"><size><width>16777215</width><height>206</height></size></property>
-<property name="verticalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
-<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
-<row>
-<property name="text"><string>G54</string></property>
-</row>
-<row>
-<property name="text"><string>G55</string></property>
-</row>
-<row>
-<property name="text"><string>G56</string></property>
-</row>
-<row>
-<property name="text"><string>G57</string></property>
-</row>
-<row>
-<property name="text"><string>G58</string></property>
-</row>
-<row>
-<property name="text"><string>G59</string></property>
-</row>
-<column>
-<property name="text"><string>X</string></property>
-</column>
-<column>
-<property name="text"><string>Y</string></property>
-</column>
-<column>
-<property name="text"><string>Z</string></property>
-</column>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QGroupBox" name="cs_gb">
-<property name="title"><string>Use work offset</string></property>
-<layout class="QGridLayout" name="gridlayout_11">
-<item row="0" column="0">
-<widget class="QPushButton" name="change_cs_1">
-<property name="text"><string>G54</string></property>
-</widget>
-</item>
-<item row="0" column="1">
-<widget class="QPushButton" name="change_cs_2">
-<property name="text"><string>G55</string></property>
-</widget>
-</item>
-<item row="0" column="2">
-<widget class="QPushButton" name="change_cs_3">
-<property name="text"><string>G56</string></property>
-</widget>
-</item>
-<item row="1" column="0">
-<widget class="QPushButton" name="change_cs_4">
-<property name="text"><string>G57</string></property>
-</widget>
-</item>
-<item row="1" column="1">
-<widget class="QPushButton" name="change_cs_5">
-<property name="text"><string>G58</string></property>
-</widget>
-</item>
-<item row="1" column="2">
-<widget class="QPushButton" name="change_cs_6">
-<property name="text"><string>G59</string></property>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QGroupBox" name="touchoff_gb">
-<property name="title"><string>Set work position</string></property>
-<layout class="QGridLayout" name="gridlayout_10" columnstretch="1,1,1">
-<item row="0" column="0">
-<widget class="QLabel" name="label_35">
-<property name="text"><string>Value</string></property>
-</widget>
-</item>
-<item row="0" column="1">
-<widget class="QLineEdit" name="touchoff_le">
-<property name="text"><string>0</string></property>
-</widget>
-</item>
-<item row="0" column="2">
-<widget class="QComboBox" name="touchoff_system_cb">
-</widget>
-</item>
-<item row="1" column="0">
-<widget class="QPushButton" name="touchoff_pb_x">
-<property name="text"><string>Set X</string></property>
-</widget>
-</item>
-<item row="1" column="1">
-<widget class="QPushButton" name="touchoff_pb_y">
-<property name="text"><string>Set Y</string></property>
-</widget>
-</item>
-<item row="1" column="2">
-<widget class="QPushButton" name="touchoff_pb_z">
-<property name="text"><string>Set Z</string></property>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QGroupBox" name="tool_table_gb">
-<property name="title"><string>Tool table (mm)</string></property>
-<layout class="QVBoxLayout" name="vboxlayout_15">
-<item>
-<widget class="QTableWidget" name="tool_table_tw">
-<property name="minimumSize"><size><width>0</width><height>120</height></size></property>
-<property name="selectionMode"><enum>QAbstractItemView::SingleSelection</enum></property>
-<column>
-<property name="text"><string>Tool</string></property>
-</column>
-<column>
-<property name="text"><string>Length Z</string></property>
-</column>
-<column>
-<property name="text"><string>Diameter</string></property>
-</column>
-<column>
-<property name="text"><string>Description</string></property>
-</column>
-</widget>
-</item>
-</layout>
-</widget>
-</item>
-<item>
-<widget class="QLabel" name="offsets_note_lb">
-<property name="text"><string>Double-click a value to change it.</string></property>
-<property name="wordWrap"><bool>true</bool></property>
-</widget>
-</item>
-</layout>
-</widget>
-<widget class="QWidget" name="mdi_tab"><attribute name="title"><string>MDI</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_7">
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_8" stretch="1,0">
-<item>
-<widget class="QLineEdit" name="mdi_command_le">
-<property name="placeholderText"><string>MDI command</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="run_mdi_pb">
-<property name="text"><string>Run</string></property>
-</widget>
-</item>
-</layout>
-</item>
-<item>
-<widget class="QListWidget" name="mdi_history_lw">
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="clear_mdi_history_pb">
-<property name="text"><string>Clear History</string></property>
-</widget>
-</item>
-</layout>
-</widget>
-<widget class="QWidget" name="tool_tab"><attribute name="title"><string>Tools</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_8">
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_9">
-<item>
-<widget class="QLabel" name="label_36">
-<property name="text"><string>Tool in spindle</string></property>
-<property name="alignment"><set>Qt::AlignRight|Qt::AlignVCenter</set></property>
-</widget>
-</item>
-<item>
-<widget class="QLabel" name="tool_in_spindle_lb">
-<property name="text"><string>0</string></property>
-<property name="alignment"><set>Qt::AlignCenter</set></property>
-<property name="frameShape"><enum>QFrame::StyledPanel</enum></property>
-<property name="role" stdset="0"><string>status</string></property>
-</widget>
-</item>
-</layout>
-</item>
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_10" stretch="1,0">
-<item>
-<widget class="QComboBox" name="tool_change_cb">
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="tool_change_pb">
-<property name="text"><string>Change Tool</string></property>
-</widget>
-</item>
-</layout>
-</item>
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_11">
-<item>
-<widget class="QPushButton" name="edit_tool_table_pb">
-<property name="text"><string>Edit Tool Table</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="reload_tool_table_pb">
-<property name="text"><string>Reload Tool Table</string></property>
-</widget>
-</item>
-</layout>
-</item>
-<item>
-<widget class="QLabel" name="tool_help_lb">
-<property name="text"><string>M6 opens a manual tool change prompt. After changing the bit, touch off Z on the plate again.</string></property>
-<property name="wordWrap"><bool>true</bool></property>
-</widget>
-</item>
-<item>
-<spacer name="spacer_7"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>10</height></size></property></spacer>
-</item>
-</layout>
-</widget>
-<widget class="QWidget" name="msg_tab"><attribute name="title"><string>Messages</string></attribute>
-<layout class="QVBoxLayout" name="vboxlayout_9">
-<item>
-<widget class="QLabel" name="label_37">
-<property name="text"><string>Errors</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPlainTextEdit" name="errors_pte">
-<property name="readOnly"><bool>true</bool></property>
-</widget>
-</item>
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_12">
-<item>
-<widget class="QPushButton" name="clear_errors_pb">
-<property name="text"><string>Clear Errors</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="copy_errors_pb">
-<property name="text"><string>Copy Errors</string></property>
-</widget>
-</item>
-</layout>
-</item>
-<item>
-<widget class="QLabel" name="label_38">
-<property name="text"><string>Information</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPlainTextEdit" name="info_pte">
-<property name="readOnly"><bool>true</bool></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="clear_info_pb">
-<property name="text"><string>Clear Information</string></property>
-</widget>
-</item>
-<item>
-<layout class="QHBoxLayout" name="hboxlayout_13">
-<item>
-<widget class="QPushButton" name="show_hal_pb">
-<property name="text"><string>Show HAL</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="hal_meter_pb">
-<property name="text"><string>HAL Meter</string></property>
-</widget>
-</item>
-<item>
-<widget class="QPushButton" name="hal_scope_pb">
-<property name="text"><string>HAL Scope</string></property>
-</widget>
-</item>
-</layout>
 </item>
 </layout>
 </widget>

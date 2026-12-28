@@ -15,7 +15,7 @@ over Ethernet. LinuxCNC 2.9, FlexGUI operator screen (see "Operator screen").
 | `subroutines/touch_plate_z.ngc` | Touch-plate Z routine `o<touch_plate_z>` |
 | `linuxcnc.var` | Starter parameter file with the touch-plate settings #3000–#3004 |
 | `tool.tbl` | Example tool table |
-| `avid_offsets.py` | Offsets tab: editable work offsets and tool table |
+| `avid_offsets.py` | Editable work offsets and tool table |
 | `avid_units.py` | mm or inch screen, following the loaded program; jog speed presets |
 | `arrow_up.png`, `arrow_down.png` | Number box arrows, used by `avid_gantry_ui.py` |
 
@@ -121,7 +121,16 @@ the list, not its size (1 mm becomes 0.1 in), so check it before you jog.
 
 Tabs:
 
-- **Touch Plate**: Enable Probing (also blocks the spindle and MDI), a
+- **Tools & Touch Plate**, tool part: tool in spindle, change tool, and the tool
+  table (length, diameter, description; the tool in the spindle is
+  highlighted). Double-click a value to change it; numbers ask for
+  confirmation first. The table can be edited whenever the machine is idle, and
+  the edit goes to `tool.tbl`. A new length for the tool in the spindle applies
+  after the next `G43`. Edit Tool Table adds or removes tools. M6 opens
+  FlexGUI's built-in manual tool change prompt (`MANUAL_TOOL_CHANGE = True`; it
+  wires `iocontrol.0.tool-*` itself, so don't load `hal_manualtoolchange`).
+  Touch off Z on the plate after each change.
+- **Tools & Touch Plate**, plate part: Enable Probing (also blocks the spindle and MDI), a
   Plate contact LED for testing the clip, the plate settings (thickness,
   search distance, search and latch feed, retract; stored in `linuxcnc.var`)
   and Touch Off Z. The routine searches down, backs off 2 mm, re-touches at
@@ -131,6 +140,13 @@ Tabs:
   is made within the search distance. Keep the latch feed low (≤ 50 mm/min):
   the probe input reaches LinuxCNC through the 1 kHz servo thread, so the
   trip is recorded within about 1–3 ms.
+- **Offsets**: G54–G59 with their X, Y and Z values (the active one is
+  highlighted), and the G54–G59 and Set X/Y/Z buttons. Double-click a value to
+  change it; it asks for confirmation first. Work offsets can be edited when
+  the machine is on, homed and idle (they are sent as `G10 L2`). `linuxcnc.var`
+  and `tool.tbl` stay in mm when the screen shows inch.
+- **MDI & Messages**: MDI line and history, errors, information, Show HAL / HAL
+  Meter / HAL Scope.
 - **Gantry**: lamps for X-, Z+, Y1-, Y2- and Y+ switches and for Y1/Y2
   homed; Y1/Y2 following error; both `HOME_OFFSET`s from the INI; the
   racking the last Home corrected (from `joint.N.motor-offset`, which counts
@@ -140,21 +156,6 @@ Tabs:
   to Y2 drive spacing and which side Y2 is on. It gives the skew and the new
   `[JOINT_2] HOME_OFFSET` (a larger value moves Y2 back toward its switch).
   Edit the INI, restart, home and cut again to confirm.
-- **Offsets**: G54–G59 with their X, Y and Z values (the active one is
-  highlighted), the G54–G59 and Set X/Y/Z buttons, and the tool table (length,
-  diameter, description; the tool in the spindle is highlighted). Double-click
-  a value to change it; numbers ask for confirmation first. Work offsets can
-  be edited when the machine is on, homed and idle (they are sent as `G10 L2`),
-  the tool table whenever it is idle (the edit goes to `tool.tbl`). Both
-  files stay in mm when the screen shows inch. A new length for the tool in the spindle
-  applies after the next `G43`. Add or remove tools with Edit Tool Table on
-  the Tools tab.
-- **MDI**: MDI line and history.
-- **Tools**: tool in spindle, change tool, tool table. M6 opens FlexGUI's
-  built-in manual tool change prompt (`MANUAL_TOOL_CHANGE = True`; it wires
-  `iocontrol.0.tool-*` itself, so don't load `hal_manualtoolchange`). Touch
-  off Z on the plate after each change.
-- **Messages**: errors, information, Show HAL / HAL Meter / HAL Scope.
 
 Jogging: buttons or Ctrl + arrows (X/Y) and Ctrl + PgUp/PgDn (Z), Shift for
 fast; Ctrl + number picks the step. Slow, Medium and Fast set the jog speed
@@ -193,7 +194,7 @@ loss.
 
 ## Still to fill in
 
-- Plate thickness: measure the plate and set it on the Touch Plate tab.
+- Plate thickness: measure the plate and set it on the Tools & Touch Plate tab.
 - Y2 side and drive spacing for the squareness calculator (Gantry tab).
 - `spindle.0.at-speed` is tied true, so a program starts cutting as soon as
   M3 is sent. Add a G4 dwell after M3 in the post, or a `timedelay` on

@@ -14,6 +14,8 @@ Loaded by [FLEXGUI] IMPORT_PYTHON = avid_gantry_ui.  FlexGUI calls startup(paren
 5. Offsets tab (avid_offsets.py).
 6. Light arrows on the number boxes and drop-downs.  Qt draws them black, and
    a stylesheet can only change them with an image, which needs a full path.
+7. 3D preview redrawn every PREVIEW_MS.  FlexGUI fixes it at 100 ms, and
+   [FLEXGUI] CYCLE_TIME doesn't change it.
 """
 import os
 import re
@@ -23,6 +25,8 @@ import hal
 
 import avid_offsets
 import avid_units as units
+
+PREVIEW_MS = 200    # 3D preview: 5 redraws a second
 
 
 ARROW_QSS = """
@@ -48,6 +52,7 @@ QComboBox::drop-down {{ border: none; width: 22px; }}
 def startup(parent):
     _fix_joint_map(parent)
     _light_arrows(parent)
+    _slow_preview(parent)
 
     ini = parent.inifile
     parent.sq_ho = []
@@ -72,6 +77,12 @@ def startup(parent):
     parent.user_timer.timeout.connect(partial(update_gantry, parent))
     update_gantry(parent)
     parent.user_timer.start(250)
+
+
+def _slow_preview(parent):
+    timer = getattr(getattr(parent, 'plotter', None), 'timer', None)
+    if timer is not None:
+        timer.setInterval(PREVIEW_MS)
 
 
 def _light_arrows(parent):

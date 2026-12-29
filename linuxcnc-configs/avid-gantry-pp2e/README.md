@@ -187,8 +187,11 @@ at 1 mm/s. Step timing 2.5 µs step / 5 µs DIR setup (fine for the drives).
 
 Spindle: on/off on P2-14, speed PWM on P2-1 at 100 Hz (5 V from the '541),
 0 % duty = 0 rpm and 100 % = 25,000 rpm (linear). The minimum recommended
-speed is 1,000 rpm: `MIN_FORWARD_VELOCITY = 1000`, so a lower S word runs at
-1,000 rpm. The duty is forced to 0 %
+speed is 1,000 rpm. The HAL file holds a running spindle between `MIN_RPM` and
+`MAX_RPM` (`spindle_limit`), so a lower S word runs at 1,000 rpm even though
+the screen shows the lower number. Don't add LinuxCNC's `MIN_FORWARD_VELOCITY`
+or `MAX_FORWARD_VELOCITY`: FlexGUI shows an error at every start when it finds
+them. The duty is forced to 0 %
 while the spindle is off, and the board drops it to 0 % on E-stop or comms
 loss.
 

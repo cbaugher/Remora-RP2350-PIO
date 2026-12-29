@@ -34,7 +34,9 @@ loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JO
 # Default board address 10.10.10.10; otherwise add board_ip=a.b.c.d
 loadrt remora-eth-3.0
 
-loadrt and2 names=estop_chain
+loadrt and2 names=estop_chain,spindle_run
+loadrt comp names=spindle_nonzero
+loadrt limit1 names=spindle_limit
 loadrt scale names=spindle_scale
 loadrt mux2 names=spindle_gate
 
@@ -42,6 +44,9 @@ addf remora.read            servo-thread
 addf motion-command-handler servo-thread
 addf motion-controller      servo-thread
 addf estop_chain            servo-thread
+addf spindle_nonzero        servo-thread
+addf spindle_run            servo-thread
+addf spindle_limit          servo-thread
 addf spindle_scale          servo-thread
 addf spindle_gate           servo-thread
 addf remora.update-freq     servo-thread
@@ -132,10 +137,18 @@ net z-pos-sw    <= remora.input.04.not      => joint.3.pos-lim-sw-in joint.3.hom
 #   board; 0 % while the spindle is off.
 # ---------------------------------------------------------------------------
 
-net spindle-on      <= spindle.0.on                 => remora.output.00 spindle_gate.sel
+net spindle-on      <= spindle.0.on                 => remora.output.00 spindle_run.in0
 setp spindle_scale.gain   [SPINDLE_0]DUTY_PER_RPM
 setp spindle_scale.offset [SPINDLE_0]DUTY_OFFSET
-net spindle-rpm-abs <= spindle.0.speed-out-abs      => spindle_scale.in
+# Hold the speed between MIN_RPM and MAX_RPM.  spindle_gate below sends 0 %
+# while the spindle is off or its speed is zero (S0).
+setp spindle_nonzero.in0  0.5
+net spindle-nonzero <= spindle_nonzero.out          => spindle_run.in1
+net spindle-run     <= spindle_run.out              => spindle_gate.sel
+setp spindle_limit.min    [SPINDLE_0]MIN_RPM
+setp spindle_limit.max    [SPINDLE_0]MAX_RPM
+net spindle-rpm-abs <= spindle.0.speed-out-abs      => spindle_limit.in spindle_nonzero.in1
+net spindle-rpm-lim <= spindle_limit.out            => spindle_scale.in
 net spindle-duty-on <= spindle_scale.out            => spindle_gate.in1
 setp spindle_gate.in0 0
 net spindle-duty    <= spindle_gate.out             => remora.SP.0
